@@ -17,7 +17,7 @@
 <script defer src="/assets/analytics.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="topbar">
@@ -47,10 +47,10 @@
   <details class="fine">
     <summary>How the signal works · data updated <span id="updated">…</span></summary>
     <ul>
-      <li><b>Signal</b> adds up five checks, each +1, 0 or −1: price against its 200-day average; 1-year and 5-year return against the market (S&amp;P&nbsp;500 for US shares, FTSE&nbsp;100 for UK shares, a global fund for UK-listed funds); P/E against the sector median; and how much the price swings. <b>Strong</b> is +2 or more, <b>Weak</b> is −2 or less, anything else is <b>Mixed</b>.</li>
-      <li>The signal only describes past prices and figures. It is not a forecast and not a recommendation to buy or sell.</li>
-      <li><b>Returns</b> include dividends. <b>5Y high / low</b> are the highest and lowest prices of the last five years.</li>
-      <li>End-of-day prices from Yahoo Finance, refreshed every weekday evening. Most people use a low-cost global or S&amp;P&nbsp;500 index fund as their baseline.</li>
+      <li><b>Signal</b> adds up seven checks, each +1, 0 or −1. <b>Business:</b> profit growth (±5%), profit margin (above 15% or below 0) and debt (under 0.5× or over 2× equity). <b>Price:</b> P/E against the sector median, and free cash a year as a share of market value (above 4%). Debt and free cash are skipped for banks and insurers, and free-cash figures above 25% are treated as unreliable. <b>Track record:</b> 5-year return against the index fund (±10 points, in £) and price against its 200-day average. Funds score +1 for spreading your money instead of the business checks. <b>Strong</b> is +3 or more, <b>Weak</b> −3 or less, anything else <b>Mixed</b>.</li>
+      <li>The signal uses past figures only. It is not a forecast and not a recommendation to buy or sell.</li>
+      <li><b>Returns are in pounds</b> and include dividends, so US shares include the effect of the dollar exchange rate. The <b>yardstick</b> row in each card is the index fund many people hold instead: S&amp;P&nbsp;500 (VUSA) or FTSE&nbsp;100 (ISF).</li>
+      <li>End-of-day prices and company figures from Yahoo Finance, refreshed every weekday evening. Company figures can be missing or out of date.</li>
     </ul>
   </details>
 </main>
@@ -74,7 +74,7 @@
 .site-ft .ft-ic svg{width:17px;height:17px}
 @media(max-width:520px){.site-ft .ft-in{justify-content:center;text-align:center}}
 </style><div class="ft-in"><span class="ft-copy">&copy; 2026 Arash Nassirpour. All rights reserved.</span><nav class="ft-links"><a href="/about/">About</a><a href="/contact/">Contact</a><a class="ft-ic" href="https://www.youtube.com/@Structural.Analysis" target="_blank" rel="noopener" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="5.5" width="19" height="13" rx="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M10.3 9.4v5.2l4.6-2.6-4.6-2.6z" fill="currentColor"/></svg></a><a class="ft-ic" href="https://www.linkedin.com/in/arashnassirpour/" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V17M8 7.2v.1M12 17v-3.7c0-1.3.9-2.3 2.2-2.3 1.3 0 2.3 1 2.3 2.3V17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></a><a class="ft-ic" href="/fun/" aria-label="More" title="More"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></a></nav></div></footer>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 <!-- back to the funfair -->
 <style>.ff-back{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:rgba(21,10,58,.88);color:#fff;border:1px solid rgba(255,217,138,.55);font:600 12.5px/1 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.3);transition:transform .15s,background .15s}.ff-back:hover,.ff-back:focus-visible{background:#3b1d8f;transform:translateY(-2px)}@media print{.ff-back{display:none}}</style>
 <a class="ff-back" href="/fun/" aria-label="Back to The Funfair">&larr; The Funfair</a>

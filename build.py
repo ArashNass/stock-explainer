@@ -140,6 +140,38 @@ def five_year_range(hl, scale):
             "r5since": max(dates[0], start)[:4]}
 
 
+def fetch_fx():
+    """Weekly GBP/USD (dollars per pound) since 2003, plus today's EUR/GBP."""
+    fx = {"wd": [], "wc": [], "eurgbp": None}
+    try:
+        df = yf.download("GBPUSD=X", period="max", interval="1wk", auto_adjust=False, progress=False)
+        col = df["Close"]
+        col = (col.iloc[:, 0] if getattr(col, "ndim", 1) > 1 else col).dropna()
+        fx["wd"] = [d.strftime("%Y-%m-%d") for d in col.index]
+        fx["wc"] = [float(x) for x in col.values]
+        e = yf.download("EURGBP=X", period="5d", interval="1d", auto_adjust=False, progress=False)["Close"]
+        e = (e.iloc[:, 0] if getattr(e, "ndim", 1) > 1 else e).dropna()
+        fx["eurgbp"] = float(e.iloc[-1])
+    except Exception as ex:
+        print(f"  fx: {ex}", file=sys.stderr)
+    return fx
+
+
+def to_gbp(wd, wc, fx):
+    """Convert a weekly USD series to pounds; weeks before the FX history are dropped."""
+    import bisect
+    if not fx["wd"]:
+        return [], []
+    od, oc = [], []
+    for d, c in zip(wd, wc):
+        k = bisect.bisect_right(fx["wd"], d) - 1
+        if k < 0:
+            continue
+        od.append(d)
+        oc.append(c / fx["wc"][k])
+    return od, oc
+
+
 def fetch_info(sym, tries=3):
     for i in range(tries):
         try:
@@ -186,8 +218,11 @@ def back(wd, wc, years):
     return wc[i]
 
 
-def stats(r, sectors):
+def stats(r, sectors, fx):
     c, wd, wc = r["c"], r.get("wd") or [], r.get("wc") or []
+    nd, nc = wd, wc                       # native currency, for the all-time figure
+    if r["cur"] == "USD":                 # returns in pounds for a UK investor
+        wd, wc = to_gbp(wd, wc, fx)
     last = c[-1]
     out = {"s": r["s"], "name": r["name"], "type": r["type"], "market": r["market"],
            "cur": r["cur"], "sector": r.get("sector"),
@@ -198,9 +233,11 @@ def stats(r, sectors):
         for key, yrs in (("r1", 1), ("r5", 5)):
             b = back(wd, wc, yrs)
             out[key] = round((wc[-1] / b - 1) * 100, 1) if b else None
-        yrs = (date.fromisoformat(wd[-1]) - date.fromisoformat(wd[0])).days / 365.25
-        out["cagr"] = round(((wc[-1] / wc[0]) ** (1 / yrs) - 1) * 100, 1) if yrs >= 1 else None
-        out["since"] = int(wd[0][:4])
+    if len(nc) > 52:
+        yrs = (date.fromisoformat(nd[-1]) - date.fromisoformat(nd[0])).days / 365.25
+        out["cagr"] = round(((nc[-1] / nc[0]) ** (1 / yrs) - 1) * 100, 1) if yrs >= 1 else None
+        out["since"] = int(nd[0][:4])
+    if len(wc) > 52:
         out["spark"] = [round(x, 4) for x in wc[-53:]]
         w5 = wc[-261:]
         step = max(1, len(w5) // 60)
@@ -221,6 +258,23 @@ def stats(r, sectors):
         out["hi5"], out["hi5d"] = round(last, 4), r["d"][-1][:7]
     if out.get("lo5") and last < out["lo5"]:
         out["lo5"], out["lo5d"] = round(last, 4), r["d"][-1][:7]
+    # business figures (companies only)
+    for k in ("eg", "rg", "pm", "de"):
+        if r.get(k) is not None:
+            out[k] = r[k]
+    fcf, fin = r.get("fcf"), r.get("fin")
+    if fcf and r.get("mcap"):
+        rate = None
+        if fin == r["cur"]:
+            rate = 1.0
+        elif fin == "USD" and r["cur"] == "GBP" and fx["wc"]:
+            rate = 1 / fx["wc"][-1]
+        elif fin == "GBP" and r["cur"] == "USD" and fx["wc"]:
+            rate = fx["wc"][-1]
+        elif fin == "EUR" and r["cur"] == "GBP" and fx["eurgbp"]:
+            rate = fx["eurgbp"]
+        if rate:
+            out["fcfy"] = round(fcf * rate / r["mcap"] * 100, 2)
     sec = sectors.get(r.get("sector"))
     out["sector_pe"] = sec["pe"] if sec and sec["n"] >= 3 else None
     return out
@@ -243,6 +297,7 @@ def main():
     print(f"Fetching prices for {len(syms)} symbols")
     daily = fetch_daily(syms)
     weekly = fetch_weekly(syms)
+    fx = fetch_fx()
 
     records, failed, stale = [], [], []
     for n, s in enumerate(syms, 1):
@@ -283,6 +338,12 @@ def main():
             "dy": dy,
             "mcap": num(info.get("marketCap"), 0),
             "aum": num(info.get("totalAssets"), 0),
+            "eg": num(info.get("earningsGrowth"), 3),
+            "rg": num(info.get("revenueGrowth"), 3),
+            "pm": num(info.get("profitMargins"), 3),
+            "de": num(info.get("debtToEquity"), 1),
+            "fcf": num(info.get("freeCashflow"), 0),
+            "fin": info.get("financialCurrency"),
             "bench": GLOBAL_BENCH if (market == "UK" and qt == "ETF" and s not in UK_FOCUSED) else BENCH[market],
             "d": dates,
             "c": [round(x * scale, 4) for x in closes],
@@ -307,7 +368,7 @@ def main():
     rows = []
     for r in records:
         try:
-            rows.append(stats(r, sectors))
+            rows.append(stats(r, sectors, fx))
         except Exception as e:
             print(f"  stats {r.get('s')}: {e}", file=sys.stderr)
     index = {

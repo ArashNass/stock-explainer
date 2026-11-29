@@ -333,3 +333,11 @@ body.has-tray .ff-back{bottom:74px!important}
   .ind.open .tbl th:nth-child(2),.ind.open .tbl td:nth-child(2){display:none}
 }
 .ind{scroll-margin-top:64px}
+
+/* yardstick row and grouped checks */
+.it.yard{background:#F4F7FC;border-bottom:1px solid #E6EBF3}
+.it.yard:hover{background:#ECF1F9}
+.it.yard .it-n b{color:var(--navy2)}
+.sig.idx{color:var(--navy2);background:#fff;border:1px solid #C9D5EA}
+.dr-sig h4{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink4);margin-top:10px}
+.dr-sig ul{margin-top:4px}
