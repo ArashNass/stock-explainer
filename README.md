@@ -1,9 +1,10 @@
 # Stock Explainer
 
-A fast page for comparing the largest US and UK shares and index funds. Put up
-to three side by side in boxes (price, 5-year chart, 5-year high and low, 1- and
-5-year returns, dividend yield), browse them by industry in a sortable table, or
-open one for its 1Y / 2Y / 5Y / Max chart and more detail.
+A fast page for comparing the largest US and UK shares and index funds, laid out
+as a grid of industry cards. Each card lists its top 10 by size with the 5-year
+return, dividend yield and a Strong / Mixed / Weak signal (five fixed checks on
+past data, explained on the page), and expands to the full list with 1Y, 5Y,
+5-year high and low. Tap any share for its 1Y / 2Y / 5Y / Max chart and details.
 
 Live at **https://arashnassirpour.com/stock-explainer/**
 
