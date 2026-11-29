@@ -230,7 +230,7 @@ def stats(r, sectors, fx):
            "price": round(last, 4), "d1": round((last / c[-2] - 1) * 100, 2),
            "pe": r.get("pe"), "dy": r.get("dy"), "size": r.get("mcap") or r.get("aum")}
     if len(wc) > 52:
-        for key, yrs in (("r1", 1), ("r5", 5)):
+        for key, yrs in (("r1", 1), ("r2", 2), ("r5", 5)):
             b = back(wd, wc, yrs)
             out[key] = round((wc[-1] / b - 1) * 100, 1) if b else None
     if len(nc) > 52:
@@ -239,6 +239,8 @@ def stats(r, sectors, fx):
         out["since"] = int(nd[0][:4])
     if len(wc) > 52:
         out["spark"] = [round(x, 4) for x in wc[-53:]]
+        w2 = wc[-105:]
+        out["spark2"] = [float(f"{x:.4g}") for x in w2[::2]] + ([float(f"{w2[-1]:.4g}")] if (len(w2) - 1) % 2 else [])
         w5 = wc[-261:]
         step = max(1, len(w5) // 60)
         out["spark5"] = [float(f"{x:.4g}") for x in w5[::step]] + ([float(f"{w5[-1]:.4g}")] if (len(w5) - 1) % step else [])
@@ -251,6 +253,7 @@ def stats(r, sectors, fx):
     m = sum(rets) / len(rets)
     out["vol"] = round(math.sqrt(sum((x - m) ** 2 for x in rets) / (len(rets) - 1) * 252) * 100, 1)
     out["off_hi"] = round((1 - last / max(y)) * 100, 1)
+    out["off_hi2"] = round((1 - last / max(c[-504:])) * 100, 1)
     for k in ("hi5", "hi5d", "lo5", "lo5d"):
         if r.get(k) is not None:
             out[k] = r[k]

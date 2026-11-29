@@ -77,9 +77,9 @@
     }
     // Track record
     var y = BY[yardstick(r)];
-    if (y && y.s !== r.s && r.r5 != null && y.r5 != null) {
-      var d5 = r.r5 - y.r5;
-      add('Track record', d5 > 10 ? 1 : d5 < -10 ? -1 : 0, (d5 > 10 ? 'Beat' : d5 < -10 ? 'Trailed' : 'Matched') + ' the ' + yardName(y.s) + ' over 5 years (' + pct(r.r5) + ' vs ' + pct(y.r5) + ' in £)');
+    if (y && y.s !== r.s && r.r2 != null && y.r2 != null) {
+      var d2 = r.r2 - y.r2;
+      add('Track record', d2 > 8 ? 1 : d2 < -8 ? -1 : 0, (d2 > 8 ? 'Beat' : d2 < -8 ? 'Trailed' : 'Matched') + ' the ' + yardName(y.s) + ' over 2 years (' + pct(r.r2) + ' vs ' + pct(y.r2) + ' in £)');
     }
     add('Track record', r.trend === 'up' ? 1 : r.trend === 'down' ? -1 : 0, r.trend === 'up' ? 'Price above its 200-day average (uptrend)' : r.trend === 'down' ? 'Price below its 200-day average (downtrend)' : 'Price close to its 200-day average');
     var pts = c.reduce(function (a, x) { return a + x.v; }, 0);
@@ -87,6 +87,11 @@
   }
 
   /* ---------- industry cards ---------- */
+  var GCOL = { 'Tech': '#4f46e5', 'Finance': '#0891b2', 'Healthcare': '#db2777', 'Consumer': '#ea580c', 'Energy & mining': '#65a30d', 'Industrials': '#7c3aed', 'Media & telecom': '#2563eb', 'Utilities & property': '#0d9488', 'Index funds': '#0f2350', '★ Watchlist': '#ca8a04' };
+  var SORTS = [['size', 'Size'], ['r2', '2Y'], ['sc', 'Signal'], ['dy', 'Yield']];
+  var GROUPS3 = [['Business', 'B'], ['Price', 'P'], ['Track record', 'T']];
+  st.csort = {};
+
   function members(g) {
     var wl = getWl();
     return IX.tickers.filter(function (r) {
@@ -97,49 +102,89 @@
   function sorted(a, k, d) {
     return a.slice().sort(function (x, y) {
       var p = k === 'name' ? y.name.localeCompare(x.name) : (x[k] == null ? -Infinity : x[k]) - (y[k] == null ? -Infinity : y[k]);
-      return p * d;
+      return p * d || (y.size || 0) - (x.size || 0);
     });
   }
-  function pill(r) { return '<span class="sig ' + r.score.tone + '">' + r.score.label + '</span>'; }
+  function gTone(r, g) {
+    var v = 0, n = 0; r.score.checks.forEach(function (c) { if (c.g === g) { v += c.v; n++; } });
+    return n ? (v > 0 ? 'pos' : v < 0 ? 'cau' : 'neu') : 'na';
+  }
+  function sig2(r) {
+    return '<span class="sig2 ' + r.score.tone + '"><span class="dots">' + GROUPS3.map(function (g) {
+      return '<i class="' + gTone(r, g[0]) + '" title="' + g[0] + '">' + g[1] + '</i>';
+    }).join('') + '</span><b>' + r.score.label + '</b></span>';
+  }
+  function spk(vals, w, h) {
+    if (!vals || vals.length < 2) return '<span class="spk2"></span>';
+    w = w || 56; h = h || 22;
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), r = hi - lo || 1;
+    var pts = vals.map(function (v, i) { return (i / (vals.length - 1) * w).toFixed(1) + ',' + (h - 2 - (v - lo) / r * (h - 4)).toFixed(1); }).join(' ');
+    var up = vals[vals.length - 1] >= vals[0];
+    return '<svg class="spk2 ' + (up ? 'up' : 'dn') + '" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" aria-hidden="true"><polyline points="' + pts + '"/></svg>';
+  }
+  function yld(r) { return r.dy ? r.dy.toFixed(1) + '% yield' : 'no dividend'; }
+  function row(r, yard) {
+    return '<button type="button" class="it' + (yard ? ' yard' : '') + '" data-open="' + esc(r.s) + '"><span class="it-n"><b>' + (yard ? yardName(r.s) : esc(short(r.name))) + '</b><small>' + esc(r.s.replace(/\.L$/, '')) + ' · ' + money(r.price, r.cur) + ' · ' + yld(r) + '</small></span>' +
+      spk(r.spark2) + '<span class="it-r ' + sgn(r.r2) + '">' + pct(r.r2) + '</span>' + (yard ? '<span class="sig2 idx"><b>Yardstick</b></span>' : sig2(r)) + '</button>';
+  }
 
   function card(g) {
-    var a = sorted(members(g), 'size', -1);
-    if (!a.length) return '';
-    var h = '<article class="ind" data-g="' + esc(g) + '"><header class="ind-h"><h2>' + esc(g) + '</h2><span>' + a.length + (a.length === 1 ? ' share' : ' shares') + '</span></header>';
-    h += '<div class="ind-cols"><span>Share</span><span>5Y £</span><span>Yield</span><span>Signal</span></div>';
+    var all = members(g);
+    if (!all.length) return '';
+    var k = st.csort[g] || 'size', a = sorted(all, k, -1), col = GCOL[g] || '#0f2350';
+    var n = { pos: 0, neu: 0, cau: 0 }; all.forEach(function (r) { n[r.score.tone]++; });
+    var h = '<article class="ind" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><span class="ind-ic">' + esc(g.replace('★ ', '').charAt(0)) + '</span><div class="ind-t"><h2>' + esc(g) + '</h2><small>' + all.length + (all.length === 1 ? ' share' : ' shares') + ' · <em class="pos">' + n.pos + ' strong</em> · ' + n.neu + ' mixed · <em class="cau">' + n.cau + ' weak</em></small></div></header>';
+    h += '<div class="dist" aria-hidden="true">' + ['pos', 'neu', 'cau'].map(function (t) { return n[t] ? '<span class="' + t + '" style="flex:' + n[t] + '"></span>' : ''; }).join('') + '</div>';
+    h += '<div class="csort" role="group" aria-label="Sort ' + esc(g) + '">' + SORTS.map(function (x) { return '<button type="button" data-csort="' + x[0] + '" data-g="' + esc(g) + '" class="' + (k === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    h += '<div class="ind-cols"><span>Share</span><span>Chart</span><span>2Y £</span><span>Signal</span></div>';
     if (g !== 'Index funds') {
-      var us = a.filter(function (r) { return r.market === 'US'; }).length, ys = st.mkt === 'UK' || (st.mkt === 'all' && us * 2 < a.length) ? 'ISF.L' : 'VUSA.L', y = BY[ys];
-      if (y) h += '<button type="button" class="it yard" data-open="' + esc(ys) + '"><span class="it-n"><b>' + yardName(ys) + '</b><small>' + esc(ys.replace(/\.L$/, '')) + ' · the yardstick</small></span><span class="it-r ' + sgn(y.r5) + '">' + pct(y.r5) + '</span><span class="it-y">' + (y.dy ? y.dy.toFixed(1) + '%' : '–') + '</span><span class="sig idx">Index</span></button>';
+      var us = all.filter(function (r) { return r.market === 'US'; }).length, ys = st.mkt === 'UK' || (st.mkt === 'all' && us * 2 < all.length) ? 'ISF.L' : 'VUSA.L';
+      if (BY[ys]) h += row(BY[ys], true);
     }
-    h += '<ol class="ind-l">';
-    a.slice(0, TOP).forEach(function (r) {
-      h += '<li><button type="button" class="it" data-open="' + esc(r.s) + '"><span class="it-n"><b>' + esc(short(r.name)) + '</b><small>' + esc(r.s.replace(/\.L$/, '')) + ' · ' + money(r.price, r.cur) + '</small></span>' +
-        '<span class="it-r ' + sgn(r.r5) + '">' + pct(r.r5) + '</span><span class="it-y">' + (r.dy ? r.dy.toFixed(1) + '%' : '–') + '</span>' + pill(r) + '</button></li>';
-    });
-    h += '</ol>' + (a.length > TOP ? '<button type="button" class="ind-more" data-expand="' + esc(g) + '">Show all ' + a.length + ' <span>→</span></button>' : '') + '</article>';
-    return h;
+    h += '<div class="ind-l">' + a.slice(0, TOP).map(function (r) { return row(r); }).join('') + '</div>';
+    h += all.length > TOP ? '<button type="button" class="ind-more" data-expand="' + esc(g) + '">Compare all ' + all.length + ' in detail <span>→</span></button>' : '<button type="button" class="ind-more" data-expand="' + esc(g) + '">Compare in detail <span>→</span></button>';
+    return h + '</article>';
   }
 
   var COLS = [
-    { k: 'name', h: 'Share' }, { k: 'price', h: 'Price' }, { k: 'r1', h: '1Y £' }, { k: 'r5', h: '5Y £' },
-    { k: 'fromHi5', h: '5Y high' }, { k: 'fromLo5', h: '5Y low' }, { k: 'dy', h: 'Yield' }, { k: 'sc', h: 'Signal' }
+    { k: 'name', h: 'Share' }, { k: 'price', h: 'Price' }, { k: 'r1', h: '1Y £' }, { k: 'r2', h: '2Y £' },
+    { k: 'off_hi2', h: 'From 2Y high', tip: 'How far the price is below its highest close of the last 2 years' },
+    { k: 'dy', h: 'Yield' }, { k: 'pe', h: 'P/E', tip: 'Price ÷ yearly profit per share; sector median in grey' },
+    { k: 'eg', h: 'Profit growth', tip: 'Change in profit over the last year' }, { k: 'pm', h: 'Margin', tip: 'Share of sales kept as profit' },
+    { k: 'sc', h: 'Signal', tip: 'B = business, P = price, T = track record' }
   ];
   function full(g) {
-    var a = sorted(members(g), st.sort, st.dir);
-    var h = '<article class="ind open" data-g="' + esc(g) + '"><header class="ind-h"><h2>' + esc(g) + '</h2><span>All ' + a.length + ' shares</span><button type="button" class="ind-close" data-collapse>Show top 10</button></header>';
+    var a = sorted(members(g), st.sort, st.dir), col = GCOL[g] || '#0f2350';
+    var h = '<article class="ind open" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><span class="ind-ic">' + esc(g.replace('★ ', '').charAt(0)) + '</span><div class="ind-t"><h2>' + esc(g) + '</h2><small>All ' + a.length + ' shares · tap a column to sort</small></div><button type="button" class="ind-close" data-collapse>Back to top 10</button></header>';
     h += '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + COLS.map(function (c) {
       var on = st.sort === c.k;
-      return '<th' + (c.k === 'name' ? ' class="c-co"' : '') + '><button type="button" data-sort="' + c.k + '" class="' + (on ? 'on' : '') + '">' + c.h + (on ? (st.dir < 0 ? ' ↓' : ' ↑') : '') + '</button></th>';
+      return '<th' + (c.k === 'name' ? ' class="c-co"' : '') + (c.tip ? ' title="' + esc(c.tip) + '"' : '') + '><button type="button" data-sort="' + c.k + '" class="' + (on ? 'on' : '') + '">' + c.h + (on ? (st.dir < 0 ? ' ↓' : ' ↑') : '') + '</button></th>';
     }).join('') + '</tr></thead><tbody>';
-    a.forEach(function (r) {
-      h += '<tr><td class="c-co"><button type="button" class="co" data-open="' + esc(r.s) + '"><b>' + esc(short(r.name)) + '</b><span>' + esc(r.s.replace(/\.L$/, '')) + ' · ' + r.market + '<em class="mp"> · ' + money(r.price, r.cur) + '</em></span></button></td>';
-      h += '<td class="n">' + money(r.price, r.cur) + '</td>';
-      h += '<td class="n ' + sgn(r.r1) + '">' + pct(r.r1) + '</td><td class="n ' + sgn(r.r5) + '">' + pct(r.r5) + '</td>';
-      h += '<td class="n">' + (r.hi5 ? money(r.hi5, r.cur) + '<small>' + (r.fromHi5 < 0.5 ? 'at the high' : '−' + r.fromHi5.toFixed(0) + '% now') + '</small>' : '–') + '</td>';
-      h += '<td class="n">' + (r.lo5 ? money(r.lo5, r.cur) + '<small>+' + r.fromLo5.toFixed(0) + '% now</small>' : '–') + '</td>';
-      h += '<td class="n">' + (r.dy ? r.dy.toFixed(1) + '%' : '–') + '</td><td class="c">' + pill(r) + '</td></tr>';
-    });
+    var ys = g === 'Index funds' ? null : (st.mkt === 'UK' ? 'ISF.L' : 'VUSA.L');
+    function tr(r, yard) {
+      var pe = peTone(r);
+      return '<tr' + (yard ? ' class="yard"' : '') + '><td class="c-co"><button type="button" class="co" data-open="' + esc(r.s) + '"><b>' + (yard ? yardName(r.s) : esc(short(r.name))) + '</b><span>' + esc(r.s.replace(/\.L$/, '')) + ' · ' + r.market + '<em class="mp"> · ' + money(r.price, r.cur) + '</em></span></button></td>' +
+        '<td class="n">' + money(r.price, r.cur) + '</td>' +
+        '<td class="n ' + sgn(r.r1) + '">' + pct(r.r1) + '</td><td class="n ' + sgn(r.r2) + '">' + pct(r.r2) + '</td>' +
+        '<td class="n">' + (r.off_hi2 == null ? '–' : r.off_hi2 < 0.5 ? '<span class="up">at high</span>' : '−' + r.off_hi2.toFixed(0) + '%') + '</td>' +
+        '<td class="n">' + (r.dy ? r.dy.toFixed(1) + '%' : '–') + '</td>' +
+        '<td class="n">' + (r.type === 'ETF' ? (r.pe ? r.pe.toFixed(0) : '–') : '<span class="tag ' + pe[0] + '">' + pe[1] + '</span>' + (r.sector_pe ? '<small>sector ' + r.sector_pe.toFixed(0) + '</small>' : '')) + '</td>' +
+        '<td class="n ' + (r.eg == null ? '' : sgn(r.eg)) + '">' + (r.eg == null ? '–' : pct(r.eg * 100)) + '</td>' +
+        '<td class="n ' + (r.pm != null && r.pm < 0 ? 'dn' : '') + '">' + (r.pm == null ? '–' : pct(r.pm * 100).replace('+', '')) + '</td>' +
+        '<td class="c">' + (yard ? '<span class="sig2 idx"><b>Yardstick</b></span>' : sig2(r)) + '</td></tr>';
+    }
+    if (ys && BY[ys]) h += tr(BY[ys], true);
+    a.forEach(function (r) { h += tr(r); });
     return h + '</tbody></table></div></article>';
+  }
+
+  function renderYards() {
+    $('yards').innerHTML = ['VUSA.L', 'ISF.L', 'VWRL.L'].map(function (s) {
+      var r = BY[s]; if (!r) return '';
+      return '<button type="button" class="yd" data-open="' + s + '"><span class="yd-t"><b>' + yardName(s) + '</b><small>' + esc(short(r.name)) + ' · ' + s.replace(/\.L$/, '') + '</small></span>' +
+        '<span class="yd-v ' + sgn(r.r2) + '">' + pct(r.r2) + '<small>2 years, in £</small></span>' + spk(r.spark2, 120, 34) +
+        '<span class="yd-m">1Y ' + pct(r.r1) + ' · ' + yld(r) + '</span></button>';
+    }).join('');
   }
 
   function renderGrid() {
@@ -251,7 +296,7 @@
     var ddT = dd < 15 ? 'pos' : dd > 35 ? 'cau' : 'neu';
     var tiles = [
       ['1 year', pct(r.r1), sgn(r.r1), 'in £, with dividends'],
-      ['5 years', pct(r.r5), sgn(r.r5), 'in £, with dividends'],
+      ['2 years', pct(r.r2), sgn(r.r2), 'in £, with dividends'],
       ['Max, per year', pct(r.cagr, 1), sgn(r.cagr), (r.since ? 'since ' + r.since : '') + (r.cur === 'USD' ? ', in $' : '')],
       ['Trend', tr[1], 'tag ' + tr[0], 'vs 200-day average'],
       ['RSI', rs == null ? '–' : rs.toFixed(0), '', '<span class="tag ' + rsT[0] + '">' + rsT[1] + '</span>'],
@@ -332,14 +377,16 @@
       });
       ix.tickers.forEach(function (t) { t.score = score(t); t.sc = t.score.pts; });
       $('updated').textContent = new Date(ix.updated.replace('Z', ':00Z')).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-      renderGrid(); readHash();
+      renderYards(); renderGrid(); readHash();
     }).catch(function () { $('grid').innerHTML = '<p class="ld">Could not load data. Please try again later.</p>'; });
 
     $('mkt').addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b) return; st.mkt = b.dataset.m; Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); renderGrid(); });
+    $('yards').addEventListener('click', function (e) { var o = e.target.closest('[data-open]'); if (o) openDetail(o.dataset.open); });
     $('grid').addEventListener('click', function (e) {
       var o = e.target.closest('[data-open]'); if (o) { openDetail(o.dataset.open); return; }
-      var x = e.target.closest('[data-expand]'); if (x) { st.open = x.dataset.expand; st.sort = 'size'; st.dir = -1; renderGrid(); var c = $('grid').querySelector('.ind.open'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      var x = e.target.closest('[data-expand]'); if (x) { st.open = x.dataset.expand; st.sort = st.csort[x.dataset.expand] || 'size'; st.dir = -1; renderGrid(); var c = $('grid').querySelector('.ind.open'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       if (e.target.closest('[data-collapse]')) { var g = st.open; st.open = null; renderGrid(); var k = $('grid').querySelector('[data-g="' + g.replace(/"/g, '') + '"]'); if (k) k.scrollIntoView({ block: 'nearest' }); return; }
+      var cs = e.target.closest('[data-csort]'); if (cs) { st.csort[cs.dataset.g] = cs.dataset.csort; renderGrid(); return; }
       var so = e.target.closest('[data-sort]'); if (so) { var key = so.dataset.sort; if (st.sort === key) st.dir *= -1; else { st.sort = key; st.dir = key === 'name' ? 1 : -1; } renderGrid(); }
     });
     $('drawer').addEventListener('click', function (e) {
