@@ -137,9 +137,7 @@
     var all = members(g);
     if (!all.length) return '';
     var k = st.csort[g] || 'size', a = sorted(all, k, -1), col = GCOL[g] || '#0f2350';
-    var n = { pos: 0, neu: 0, cau: 0 }; all.forEach(function (r) { n[r.score.tone]++; });
-    var h = '<article class="ind" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><span class="ind-ic">' + esc(g.replace('★ ', '').charAt(0)) + '</span><div class="ind-t"><h2>' + esc(g) + '</h2><small>' + all.length + (all.length === 1 ? ' share' : ' shares') + ' · <em class="pos">' + n.pos + ' strong</em> · ' + n.neu + ' mixed · <em class="cau">' + n.cau + ' weak</em></small></div></header>';
-    h += '<div class="dist" aria-hidden="true">' + ['pos', 'neu', 'cau'].map(function (t) { return n[t] ? '<span class="' + t + '" style="flex:' + n[t] + '"></span>' : ''; }).join('') + '</div>';
+    var h = '<article class="ind" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><span class="ind-ic">' + esc(g.replace('★ ', '').charAt(0)) + '</span><div class="ind-t"><h2>' + esc(g) + '</h2><small>' + all.length + (all.length === 1 ? ' share' : ' shares') + '</small></div></header>';
     h += '<div class="csort" role="group" aria-label="Sort ' + esc(g) + '">' + SORTS.map(function (x) { return '<button type="button" data-csort="' + x[0] + '" data-g="' + esc(g) + '" class="' + (k === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
     h += '<div class="ind-cols"><span>Share</span><span>Chart</span><span>' + (st.cash ? '£1k →' : '2Y £') + '</span><span>Signal</span></div>';
     if (g !== 'Index funds') {
