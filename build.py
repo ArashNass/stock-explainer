@@ -172,6 +172,22 @@ def to_gbp(wd, wc, fx):
     return od, oc
 
 
+def day(ts):
+    """Unix timestamp -> YYYY-MM-DD, or None."""
+    try:
+        return datetime.fromtimestamp(int(ts), timezone.utc).strftime("%Y-%m-%d") if ts and int(ts) > 1e9 else None
+    except (TypeError, ValueError, OSError):
+        return None
+
+
+def next_results(info):
+    """The next results date that is today or later, if Yahoo knows it."""
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    days = [day(info.get(k)) for k in ("earningsTimestamp", "earningsTimestampStart")]
+    days = sorted(d for d in days if d and d >= today)
+    return days[0] if days else None
+
+
 def fetch_info(sym, tries=3):
     for i in range(tries):
         try:
@@ -262,6 +278,9 @@ def stats(r, sectors, fx):
     if out.get("lo5") and last < out["lo5"]:
         out["lo5"], out["lo5d"] = round(last, 4), r["d"][-1][:7]
     # business figures (companies only)
+    for k in ("next_res", "res_est", "exdiv", "an_mean", "an_n", "tgt", "tgt_lo", "tgt_hi"):
+        if r.get(k):
+            out[k] = r[k]
     for k in ("eg", "rg", "pm", "de"):
         if r.get(k) is not None:
             out[k] = r[k]
@@ -347,6 +366,14 @@ def main():
             "de": num(info.get("debtToEquity"), 1),
             "fcf": num(info.get("freeCashflow"), 0),
             "fin": info.get("financialCurrency"),
+            "next_res": next_results(info),
+            "res_est": bool(info.get("isEarningsDateEstimate")),
+            "exdiv": day(info.get("exDividendDate")),
+            "an_mean": num(info.get("recommendationMean"), 2),
+            "an_n": info.get("numberOfAnalystOpinions"),
+            "tgt": num((info.get("targetMeanPrice") or 0) * scale, 4) or None,
+            "tgt_lo": num((info.get("targetLowPrice") or 0) * scale, 4) or None,
+            "tgt_hi": num((info.get("targetHighPrice") or 0) * scale, 4) or None,
             "bench": GLOBAL_BENCH if (market == "UK" and qt == "ETF" and s not in UK_FOCUSED) else BENCH[market],
             "d": dates,
             "c": [round(x * scale, 4) for x in closes],
