@@ -3,21 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stock Explainer: Trend, RSI, P/E and Risk in Plain English | Arash Nassirpour</title>
-<meta name="description" content="Type a US or UK ticker and see its trend, RSI, 52-week range, volatility, P/E against its sector and dividend yield, each explained in plain English, with a transparent rule-based summary.">
+<title>Stock Explainer: Compare Shares by Industry | Arash Nassirpour</title>
+<meta name="description" content="Compare the largest US and UK shares and index funds by industry: 1-year, 5-year and all-time returns, trend, P/E, dividend yield and risk on one clean page.">
 <link rel="canonical" href="https://arashnassirpour.com/stock-explainer/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Arash Nassirpour">
 <meta property="og:url" content="https://arashnassirpour.com/stock-explainer/">
-<meta property="og:title" content="Stock Explainer: a stock's situation in plain English">
-<meta property="og:description" content="Trend, RSI, 52-week range, volatility, P/E and dividend yield for US and UK shares, each explained simply. Educational, not financial advice.">
+<meta property="og:title" content="Stock Explainer: compare shares by industry">
+<meta property="og:description" content="1-year, 5-year and all-time returns, trend, P/E, yield and risk for the largest US and UK shares and index funds.">
 <meta property="og:image" content="https://arashnassirpour.com/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <script defer src="/assets/analytics.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="topbar">
@@ -25,72 +25,51 @@
   <span class="tb-note">Educational, not financial advice</span>
 </header>
 <main class="wrap">
-  <section class="hero">
-    <h1>Stock Explainer</h1>
-    <p class="lede">Type a company or ticker to see where its share price stands, using well-known indicators explained in plain English.</p>
-    <aside class="nfa" role="note">
-      <strong>Educational information, not financial advice.</strong>
-      The author is not a licensed financial adviser and this page does not tell you what to buy or sell. Indicators describe what a price has done, not what it will do. For most people, a diversified, low-cost index fund (such as a global or S&amp;P&nbsp;500 tracker, which apps like Plum offer) is the common baseline: compare any single share with that before buying it.
-    </aside>
-  </section>
-
-  <section class="search" id="searchBox">
-    <form id="searchForm" autocomplete="off" role="search">
+  <div class="top">
+    <h1>Compare shares</h1>
+    <form id="searchForm" class="search" autocomplete="off" role="search">
       <label for="q" class="sr">Search for a stock or fund</label>
       <svg class="s-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Search a company or ticker, e.g. Apple, TSLA, Lloyds, VUSA" aria-autocomplete="list" aria-controls="sug" spellcheck="false" autocapitalize="characters">
-      <button type="submit" class="go">Explain</button>
+      <input id="q" type="search" placeholder="Search Apple, TSLA, Lloyds…" aria-autocomplete="list" aria-controls="sug" spellcheck="false">
       <div id="sug" class="sug" role="listbox" hidden></div>
     </form>
-    <div id="wl" class="wl"></div>
-    <p id="status" class="status" hidden></p>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="Industry"></nav>
+  <div class="bar">
+    <div class="seg" id="mkt" role="group" aria-label="Market">
+      <button type="button" data-m="all" class="on">All</button><button type="button" data-m="US">US</button><button type="button" data-m="UK">UK</button>
+    </div>
+    <span class="hint">Tick up to 4 to compare · tap a name for details</span>
+  </div>
+
+  <section class="card list">
+    <div class="tbl-wrap"><table class="tbl" id="tbl"></table></div>
+    <button type="button" class="more" id="more" hidden></button>
   </section>
 
-  <section id="intro" class="card intro">
-    <h2>How to read this page</h2>
-    <ol>
-      <li><b>Trend</b>: is the price above or below its 50- and 200-day averages?</li>
-      <li><b>Momentum</b>: how fast it has moved (RSI), and whether it beat the index over six months.</li>
-      <li><b>Range &amp; risk</b>: where it sits in its 52-week range, how much it swings, and its worst recent fall.</li>
-      <li><b>Value &amp; income</b>: its P/E against companies in the same sector, and its dividend yield.</li>
-    </ol>
-    <p>Each indicator gets a simple label, <span class="pill positive">Positive</span> <span class="pill neutral">Neutral</span> or <span class="pill caution">Caution</span>, from a fixed rule you can read below. The summary just counts the labels.</p>
-  </section>
-
-  <div id="result" hidden></div>
-
-  <section class="card rules" id="rules">
-    <h2>How the summary is worked out</h2>
-    <p>Every label comes from one fixed rule. There is no hidden model, no forecast and no weighting: the summary counts how many labels are positive, neutral and caution.</p>
-    <div class="tbl"><table>
-      <thead><tr><th>Indicator</th><th><span class="pill positive">Positive</span></th><th><span class="pill neutral">Neutral</span></th><th><span class="pill caution">Caution</span></th></tr></thead>
-      <tbody>
-        <tr><td>200-day average</td><td>Price more than 1% above it</td><td>Within 1%</td><td>More than 1% below it</td></tr>
-        <tr><td>50-day average</td><td>Price more than 1% above it</td><td>Within 1%</td><td>More than 1% below it</td></tr>
-        <tr><td>50-day vs 200-day</td><td>50-day above 200-day</td><td>–</td><td>50-day below 200-day</td></tr>
-        <tr><td>RSI (14-day)</td><td>50 to 70</td><td>30 to 50</td><td>Above 70 or below 30</td></tr>
-        <tr><td>6-month return</td><td>More than 5 points ahead of the index</td><td>Within 5 points</td><td>More than 5 points behind</td></tr>
-        <tr><td>52-week range</td><td>Within 5% of the high</td><td>5% to 25% below the high</td><td>More than 25% below the high</td></tr>
-        <tr><td>Volatility (1 year)</td><td>Below 20%</td><td>20% to 40%</td><td>Above 40%</td></tr>
-        <tr><td>Worst fall (1 year)</td><td>Less than 15%</td><td>15% to 35%</td><td>More than 35%</td></tr>
-        <tr><td>P/E ratio</td><td>Below 0.8 × sector median</td><td>0.8 to 1.25 × median</td><td>Above 1.25 × median, above 60, or no earnings</td></tr>
-        <tr><td>Dividend yield</td><td>Up to 8%</td><td>No dividend</td><td>Above 8%</td></tr>
-      </tbody>
-    </table></div>
-    <p class="small">For funds, the P/E row is replaced by a diversification note. Group labels (Trend, Momentum and so on) show whichever of positive or caution has more signals in that group, or neutral on a tie. A positive count is not a reason to buy, and a caution count is not a reason to sell: plenty of good long-term investments look bad on these measures for a while.</p>
-  </section>
-
-  <section class="card about-data" id="about-data">
-    <h2>About the data</h2>
+  <details class="fine">
+    <summary>How the colours work · data updated <span id="updated">…</span></summary>
     <ul>
-      <li><b>Updated:</b> <span id="updated">…</span>, end-of-day closing prices, refreshed every weekday evening. Prices are not live.</li>
-      <li><b>Coverage:</b> <span id="coverage">…</span> large US and UK companies and popular index funds. London prices are shown in pounds.</li>
-      <li><b>Source:</b> daily prices and company figures (P/E, dividend yield, sector) from Yahoo Finance, collected by an automated job. Figures can be missing or out of date, so check them against your broker before acting.</li>
-      <li><b>Sector P/E</b> is the median of the companies tracked here in the same sector, not the whole market.</li>
-      <li><b>Your watchlist</b> is saved only in this browser.</li>
+      <li><b>Returns</b> include dividends. <b>Max /yr</b> is the average yearly return since the first price on record.</li>
+      <li><b>Trend:</b> Up if the price is more than 1% above its 200-day average, Down if more than 1% below.</li>
+      <li><b>P/E</b> (price ÷ yearly profit per share): green below 0.8× the sector median, amber above 1.25× or above 60, or when there is no profit.</li>
+      <li><b>Risk</b> is yearly volatility: Low under 20%, High over 40%.</li>
+      <li><b>Yield</b> is the dividend a year at today's price; amber above 8%, which can mean the market expects a cut.</li>
+      <li>End-of-day prices from Yahoo Finance, refreshed every weekday evening. Past returns do not predict future returns. Most people use a low-cost global or S&amp;P&nbsp;500 index fund as their baseline.</li>
     </ul>
-  </section>
+  </details>
 </main>
+
+<div id="tray" class="tray" hidden></div>
+
+<div id="drawer" class="drawer" hidden>
+  <div class="dr-bg" data-close></div>
+  <aside class="dr-panel" role="dialog" aria-modal="true" aria-labelledby="drName">
+    <div id="drBody"></div>
+  </aside>
+</div>
+
 <footer class="site-ft"><style>
 .site-ft{background:#0f2350;border-top:1px solid rgba(255,255,255,.08);flex-shrink:0;line-height:normal;font-family:Inter,'Segoe UI',system-ui,sans-serif}
 .site-ft .ft-in{max-width:1080px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 24px}
@@ -103,7 +82,7 @@
 .site-ft .ft-ic svg{width:17px;height:17px}
 @media(max-width:520px){.site-ft .ft-in{justify-content:center;text-align:center}}
 </style><div class="ft-in"><span class="ft-copy">&copy; 2026 Arash Nassirpour. All rights reserved.</span><nav class="ft-links"><a href="/about/">About</a><a href="/contact/">Contact</a><a class="ft-ic" href="https://www.youtube.com/@Structural.Analysis" target="_blank" rel="noopener" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="5.5" width="19" height="13" rx="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M10.3 9.4v5.2l4.6-2.6-4.6-2.6z" fill="currentColor"/></svg></a><a class="ft-ic" href="https://www.linkedin.com/in/arashnassirpour/" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V17M8 7.2v.1M12 17v-3.7c0-1.3.9-2.3 2.2-2.3 1.3 0 2.3 1 2.3 2.3V17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></a><a class="ft-ic" href="/fun/" aria-label="More" title="More"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></a></nav></div></footer>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 <!-- back to the funfair -->
 <style>.ff-back{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:rgba(21,10,58,.88);color:#fff;border:1px solid rgba(255,217,138,.55);font:600 12.5px/1 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.3);transition:transform .15s,background .15s}.ff-back:hover,.ff-back:focus-visible{background:#3b1d8f;transform:translateY(-2px)}@media print{.ff-back{display:none}}</style>
 <a class="ff-back" href="/fun/" aria-label="Back to The Funfair">&larr; The Funfair</a>

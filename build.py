@@ -1,8 +1,8 @@
 """Fetch end-of-day prices and basic fundamentals for every symbol in
 tickers.txt and write static JSON next to the web page in dist/.
 
-The page computes every indicator itself from these numbers, so the rules
-stay visible in one place (site/app.js) and nothing secret ships to the browser.
+  data/index.json      one row of ready-made stats per ticker (the tables)
+  data/t/<SYM>.json    2 years of daily closes + full weekly history (charts)
 
 Usage:  python build.py [--dist dist] [--only AAPL,VOD.L]
 """
@@ -14,7 +14,7 @@ import statistics
 import sys
 import time
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import yfinance as yf
@@ -26,6 +26,21 @@ BENCH = {"US": "SPY", "UK": "ISF.L"}
 # of the FTSE 100; UK-focused funds keep the FTSE 100.
 GLOBAL_BENCH = "VWRL.L"
 UK_FOCUSED = {"ISF.L", "VUKE.L"}
+
+# Yahoo sector -> the industry tabs on the page
+GROUPS = {
+    "Technology": "Tech",
+    "Financial Services": "Finance",
+    "Healthcare": "Healthcare",
+    "Consumer Cyclical": "Consumer",
+    "Consumer Defensive": "Consumer",
+    "Communication Services": "Media & telecom",
+    "Energy": "Energy & mining",
+    "Basic Materials": "Energy & mining",
+    "Industrials": "Industrials",
+    "Utilities": "Utilities & property",
+    "Real Estate": "Utilities & property",
+}
 
 
 def read_tickers(only=None):
@@ -50,21 +65,44 @@ def num(v, digits=4):
     return round(v, digits)
 
 
-def fetch_prices(syms):
+def series(df, s, field, multi):
+    try:
+        col = (df[s][field] if multi else df[field]).dropna()
+    except KeyError:
+        return None
+    return [d.strftime("%Y-%m-%d") for d in col.index], [float(x) for x in col.values]
+
+
+def fetch_daily(syms):
     """Two years of daily closes (split-adjusted, not dividend-adjusted)."""
     df = yf.download(syms, period="2y", interval="1d", auto_adjust=False,
                      group_by="ticker", threads=True, progress=False)
     out = {}
     for s in syms:
-        try:
-            col = df[s]["Close"] if len(syms) > 1 else df["Close"]
-            col = col.dropna()
-        except KeyError:
+        r = series(df, s, "Close", len(syms) > 1)
+        if r and len(r[1]) >= 60:
+            out[s] = r
+    return out
+
+
+def fetch_weekly(syms):
+    """Whole history, weekly, adjusted for splits and dividends (total return)."""
+    df = yf.download(syms, period="max", interval="1wk", auto_adjust=True,
+                     group_by="ticker", threads=True, progress=False)
+    out = {}
+    for s in syms:
+        r = series(df, s, "Close", len(syms) > 1)
+        if not r or len(r[1]) < 10:
             continue
-        if len(col) < 60:
-            continue
-        out[s] = ([d.strftime("%Y-%m-%d") for d in col.index],
-                  [float(x) for x in col.values])
+        # Yahoo's old London data sometimes mixes pence and pounds: drop any
+        # week that jumps more than 10x from the last good one.
+        d, c = [], []
+        for di, ci in zip(*r):
+            if ci <= 0 or (c and not (0.1 < ci / c[-1] < 10)):
+                continue
+            d.append(di)
+            c.append(ci)
+        out[s] = (d, c)
     return out
 
 
@@ -103,6 +141,47 @@ def previous(sym):
         return None
 
 
+# ---------- stats for the tables (same rules as site/app.js) ----------
+
+def back(wd, wc, years):
+    """Weekly value about `years` ago, or None if history is shorter."""
+    target = (date.fromisoformat(wd[-1]) - timedelta(days=round(365.25 * years))).isoformat()
+    if wd[0] > target:
+        return None
+    i = max(k for k in range(len(wd)) if wd[k] <= target)
+    return wc[i]
+
+
+def stats(r, sectors):
+    c, wd, wc = r["c"], r.get("wd") or [], r.get("wc") or []
+    last = c[-1]
+    out = {"s": r["s"], "name": r["name"], "type": r["type"], "market": r["market"],
+           "cur": r["cur"], "sector": r.get("sector"),
+           "group": "Index funds" if r["type"] == "ETF" else GROUPS.get(r.get("sector"), "Other"),
+           "price": round(last, 4), "d1": round((last / c[-2] - 1) * 100, 2),
+           "pe": r.get("pe"), "dy": r.get("dy"), "size": r.get("mcap") or r.get("aum")}
+    if len(wc) > 52:
+        for key, yrs in (("r1", 1), ("r5", 5)):
+            b = back(wd, wc, yrs)
+            out[key] = round((wc[-1] / b - 1) * 100, 1) if b else None
+        yrs = (date.fromisoformat(wd[-1]) - date.fromisoformat(wd[0])).days / 365.25
+        out["cagr"] = round(((wc[-1] / wc[0]) ** (1 / yrs) - 1) * 100, 1) if yrs >= 1 else None
+        out["since"] = int(wd[0][:4])
+        out["spark"] = [round(x, 4) for x in wc[-53:]]
+    if len(c) >= 200:
+        m200 = sum(c[-200:]) / 200
+        d = (last / m200 - 1) * 100
+        out["trend"] = "up" if d > 1 else "down" if d < -1 else "flat"
+    y = c[-253:]
+    rets = [math.log(y[i] / y[i - 1]) for i in range(1, len(y))]
+    m = sum(rets) / len(rets)
+    out["vol"] = round(math.sqrt(sum((x - m) ** 2 for x in rets) / (len(rets) - 1) * 252) * 100, 1)
+    out["off_hi"] = round((1 - last / max(y)) * 100, 1)
+    sec = sectors.get(r.get("sector"))
+    out["sector_pe"] = sec["pe"] if sec and sec["n"] >= 3 else None
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dist", default="dist")
@@ -118,12 +197,13 @@ def main():
 
     syms = read_tickers(args.only)
     print(f"Fetching prices for {len(syms)} symbols")
-    prices = fetch_prices(syms)
+    daily = fetch_daily(syms)
+    weekly = fetch_weekly(syms)
 
     records, failed, stale = [], [], []
     for n, s in enumerate(syms, 1):
-        info = fetch_info(s) if s in prices else {}
-        if s not in prices or not info:
+        info = fetch_info(s) if s in daily else {}
+        if s not in daily or not info:
             old = previous(s)
             if old:
                 stale.append(s)
@@ -132,7 +212,7 @@ def main():
             else:
                 failed.append(s)
             continue
-        dates, closes = prices[s]
+        dates, closes = daily[s]
         cur = info.get("currency") or ""
         scale = 1.0
         if cur in ("GBp", "GBX"):  # London prices quoted in pence
@@ -143,6 +223,7 @@ def main():
         if dy is None and qt == "ETF":
             y = num(info.get("yield"), 5)
             dy = round(y * 100, 3) if y is not None else fund_yield(s)
+        wd, wc = weekly.get(s, ([], []))
         rec = {
             "s": s,
             "name": info.get("longName") or info.get("shortName") or s,
@@ -156,9 +237,12 @@ def main():
             "fpe": num(info.get("forwardPE"), 2),
             "dy": dy,
             "mcap": num(info.get("marketCap"), 0),
+            "aum": num(info.get("totalAssets"), 0),
             "bench": GLOBAL_BENCH if (market == "UK" and qt == "ETF" and s not in UK_FOCUSED) else BENCH[market],
             "d": dates,
             "c": [round(x * scale, 4) for x in closes],
+            "wd": wd,
+            "wc": [float(f"{x * scale:.5g}") for x in wc],
         }
         (tdir / f"{s}.json").write_text(json.dumps(rec, separators=(",", ":")))
         records.append(rec)
@@ -174,12 +258,16 @@ def main():
     sectors = {k: {"pe": round(statistics.median(v), 2), "n": len(v)}
                for k, v in sorted(by_sector.items())}
 
+    rows = []
+    for r in records:
+        try:
+            rows.append(stats(r, sectors))
+        except Exception as e:
+            print(f"  stats {r.get('s')}: {e}", file=sys.stderr)
     index = {
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "sectors": sectors,
-        "tickers": [{"s": r["s"], "name": r["name"], "type": r["type"],
-                     "market": r["market"], "sector": r.get("sector")}
-                    for r in sorted(records, key=lambda r: r["s"])],
+        "tickers": sorted(rows, key=lambda x: -(x.get("size") or 0)),
     }
     (dist / "data" / "index.json").write_text(json.dumps(index, separators=(",", ":")))
 
