@@ -1,9 +1,9 @@
 # Stock Explainer
 
-A fast page for comparing the largest US and UK shares and index funds by
-industry: 1-year, 5-year and all-time returns (dividends included), trend, P/E
-against the sector, dividend yield and risk. Tick up to 4 to compare them on one
-growth chart, or open one for its 1Y / 2Y / 5Y / Max chart and key numbers.
+A fast page for comparing the largest US and UK shares and index funds. Put up
+to three side by side in boxes (price, 5-year chart, 5-year high and low, 1- and
+5-year returns, dividend yield), browse them by industry in a sortable table, or
+open one for its 1Y / 2Y / 5Y / Max chart and more detail.
 
 Live at **https://arashnassirpour.com/stock-explainer/**
 

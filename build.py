@@ -86,12 +86,15 @@ def fetch_daily(syms):
 
 
 def fetch_weekly(syms):
-    """Whole history, weekly, adjusted for splits and dividends (total return)."""
-    df = yf.download(syms, period="max", interval="1wk", auto_adjust=True,
+    """Whole history, weekly. Returns, per symbol:
+    growth: (dates, closes adjusted for splits and dividends) for total-return charts
+    hl:     (dates, highs, lows) adjusted for splits only, for 5-year highs and lows."""
+    df = yf.download(syms, period="max", interval="1wk", auto_adjust=False,
                      group_by="ticker", threads=True, progress=False)
+    multi = len(syms) > 1
     out = {}
     for s in syms:
-        r = series(df, s, "Close", len(syms) > 1)
+        r = series(df, s, "Adj Close", multi)
         if not r or len(r[1]) < 10:
             continue
         # Yahoo's old London data sometimes mixes pence and pounds: drop any
@@ -102,8 +105,39 @@ def fetch_weekly(syms):
                 continue
             d.append(di)
             c.append(ci)
-        out[s] = (d, c)
+        hl = None
+        try:
+            sub = (df[s] if multi else df)[["High", "Low", "Close"]].dropna()
+            hl = ([x.strftime("%Y-%m-%d") for x in sub.index],
+                  [float(x) for x in sub["High"].values],
+                  [float(x) for x in sub["Low"].values],
+                  [float(x) for x in sub["Close"].values])
+        except KeyError:
+            pass
+        out[s] = {"growth": (d, c), "hl": hl}
     return out
+
+
+def five_year_range(hl, scale):
+    """Highest high and lowest low over the last 5 years (weekly bars),
+    ignoring bad bars more than 3x away from that week's close."""
+    if not hl:
+        return {}
+    dates, hi, lo, cl = hl
+    start = (date.fromisoformat(dates[-1]) - timedelta(days=round(365.25 * 5))).isoformat()
+    best_hi = best_lo = None
+    for d, h, l, c in zip(dates, hi, lo, cl):
+        if d < start or c <= 0:
+            continue
+        if 0 < h <= c * 3 and (best_hi is None or h > best_hi[1]):
+            best_hi = (d, h)
+        if c / 3 <= l and l > 0 and (best_lo is None or l < best_lo[1]):
+            best_lo = (d, l)
+    if not best_hi or not best_lo:
+        return {}
+    return {"hi5": float(f"{best_hi[1] * scale:.6g}"), "hi5d": best_hi[0][:7],
+            "lo5": float(f"{best_lo[1] * scale:.6g}"), "lo5d": best_lo[0][:7],
+            "r5since": max(dates[0], start)[:4]}
 
 
 def fetch_info(sym, tries=3):
@@ -168,6 +202,9 @@ def stats(r, sectors):
         out["cagr"] = round(((wc[-1] / wc[0]) ** (1 / yrs) - 1) * 100, 1) if yrs >= 1 else None
         out["since"] = int(wd[0][:4])
         out["spark"] = [round(x, 4) for x in wc[-53:]]
+        w5 = wc[-261:]
+        step = max(1, len(w5) // 60)
+        out["spark5"] = [float(f"{x:.4g}") for x in w5[::step]] + ([float(f"{w5[-1]:.4g}")] if (len(w5) - 1) % step else [])
     if len(c) >= 200:
         m200 = sum(c[-200:]) / 200
         d = (last / m200 - 1) * 100
@@ -177,6 +214,13 @@ def stats(r, sectors):
     m = sum(rets) / len(rets)
     out["vol"] = round(math.sqrt(sum((x - m) ** 2 for x in rets) / (len(rets) - 1) * 252) * 100, 1)
     out["off_hi"] = round((1 - last / max(y)) * 100, 1)
+    for k in ("hi5", "hi5d", "lo5", "lo5d"):
+        if r.get(k) is not None:
+            out[k] = r[k]
+    if out.get("hi5") and last > out["hi5"]:
+        out["hi5"], out["hi5d"] = round(last, 4), r["d"][-1][:7]
+    if out.get("lo5") and last < out["lo5"]:
+        out["lo5"], out["lo5d"] = round(last, 4), r["d"][-1][:7]
     sec = sectors.get(r.get("sector"))
     out["sector_pe"] = sec["pe"] if sec and sec["n"] >= 3 else None
     return out
@@ -223,7 +267,8 @@ def main():
         if dy is None and qt == "ETF":
             y = num(info.get("yield"), 5)
             dy = round(y * 100, 3) if y is not None else fund_yield(s)
-        wd, wc = weekly.get(s, ([], []))
+        wk = weekly.get(s) or {"growth": ([], []), "hl": None}
+        wd, wc = wk["growth"]
         rec = {
             "s": s,
             "name": info.get("longName") or info.get("shortName") or s,
@@ -244,6 +289,7 @@ def main():
             "wd": wd,
             "wc": [float(f"{x * scale:.5g}") for x in wc],
         }
+        rec.update(five_year_range(wk["hl"], scale))
         (tdir / f"{s}.json").write_text(json.dumps(rec, separators=(",", ":")))
         records.append(rec)
         if n % 25 == 0:
