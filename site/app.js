@@ -26,7 +26,7 @@
   }
   function short(n) {
     return n.replace(/\s*\(The\)$/, '').replace(/^The /, '')
-      .replace(/,?\s+(Inc\.?|Incorporated|Corporation|Technology|Technologies|Laboratories|Scientific|Platforms|Corp\.?|plc|PLC|Public Limited Company|Limited|Ltd\.?|Holdings?|Group|Company|Co\.|N\.V\.|S\.A\.|S\.E\.|AG|SE|Class [A-C])(?![A-Za-z]).*$/i, '')
+      .replace(/,?\s+(Inc\.?|Incorporated|Corporation|Technology|Technologies|Laboratories|Scientific|Platforms|Corp\.?|p\.l\.c\.?|plc|PLC|Public Limited Company|Limited|Ltd\.?|Holdings?|Group|Company|Co\.|N\.V\.|S\.A\.|S\.E\.|AG|SE|Class [A-C])(?![A-Za-z]).*$/i, '')
       .replace(/\s+UCITS ETF.*$/i, ' ETF').replace(/[\s,&]+$/, '').trim() || n;
   }
   function fdate(s) { return new Date(s + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
@@ -132,20 +132,11 @@
     return '<button type="button" class="it" data-open="' + esc(r.s) + '"><span class="it-n"><b>' + esc(short(r.name)) + '</b><small>' + esc(r.s.replace(/\.L$/, '')) + (r.type === 'ETF' && r.fee != null ? ' · ' + feeTxt(r.fee) + ' fee' : '') + ' · ' + yld(r) + soon(r) + '</small></span>' +
       '<span class="it-r it-r1 ' + sgn(r.r1) + '">' + ret(r.r1) + '</span><span class="it-r ' + sgn(r.r2) + '">' + ret(r.r2) + vsIdx(r) + '</span><span class="it-s">' + sig2(r) + '</span></button>';
   }
-  function idxHead(all, g) {
-    if (g === 'Index funds') return '';
-    var ms = ['US', 'UK'].filter(function (m) { return all.some(function (r) { return r.market === m; }); });
-    return '<div class="ind-ix">' + ms.map(function (m) {
-      var y = BY[m === 'US' ? 'VUSA.L' : 'ISF.L']; if (!y) return '';
-      return '<button type="button" data-open="' + y.s + '" title="2-year return of the ' + yardName(y.s) + ', in £">' + yardName(y.s).replace(' fund', '') + ' <b class="' + sgn(y.r2) + '">' + ret(y.r2) + '</b></button>';
-    }).join('') + '</div>';
-  }
-
   function card(g) {
     var all = members(g);
     if (!all.length) return '';
     var k = st.csort[g] || 'size', d = st.cdir[g] || -1, a = sorted(all, k, d), col = GCOL[g] || '#0f2350';
-    var h = '<article class="ind" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><div class="ind-t"><h2>' + esc(g) + '</h2><small>' + all.length + (all.length === 1 ? ' share' : ' shares') + '</small></div>' + idxHead(all, g) + '</header>';
+    var h = '<article class="ind" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><div class="ind-t"><h2>' + esc(g) + '</h2><small>' + all.length + (all.length === 1 ? ' share' : ' shares') + '</small></div>' + '</header>';
     h += '<div class="ind-cols" role="group" aria-label="Sort ' + esc(g) + '">' + CCOLS.map(function (x) {
       var on = k === x[0];
       return '<button type="button" data-csort="' + x[0] + '" data-g="' + esc(g) + '" title="' + x[2] + '" class="' + (on ? 'on' : '') + '">' + (x[0] === 'size' ? 'Share' + (on ? '<em> · by size</em>' : '') : x[1]) + (on ? (d < 0 ? ' ↓' : ' ↑') : '') + '</button>';
@@ -167,7 +158,7 @@
     var a = sorted(members(g), st.sort, st.dir), col = GCOL[g] || '#0f2350';
     var isF = g === 'Index funds', cols = isF ? COLS.filter(function (c) { return c.k !== 'eg' && c.k !== 'pm'; }) : COLS;
     if (isF) cols.splice(cols.length - 1, 0, { k: 'fee', h: 'Yearly fee', tip: 'Ongoing charge, taken from the fund each year' });
-    var h = '<article class="ind open" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><div class="ind-t"><h2>' + esc(g) + '</h2><small>All ' + a.length + ' shares · tap a column to sort</small></div>' + idxHead(a, g) + '<button type="button" class="ind-close" data-collapse>← Back</button></header>';
+    var h = '<article class="ind open" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><div class="ind-t"><h2>' + esc(g) + '</h2><small>All ' + a.length + ' shares · tap a column to sort</small></div>' + '<button type="button" class="ind-close" data-collapse>← Back</button></header>';
     h += '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + cols.map(function (c) {
       var on = st.sort === c.k;
       return '<th' + (c.k === 'name' ? ' class="c-co"' : '') + (c.tip ? ' title="' + esc(c.tip) + '"' : '') + '><button type="button" data-sort="' + c.k + '" class="' + (on ? 'on' : '') + '">' + c.h + (on ? (st.dir < 0 ? ' ↓' : ' ↑') : '') + '</button></th>';
@@ -204,7 +195,19 @@
       return '<button type="button" data-f="' + k + '" aria-pressed="' + on + '" class="' + (on ? 'on' : '') + '">' + (on ? '✓ ' : '') + FILTERS[k][0] + '</button>';
     }).join('') + (st.flt.length ? '<span class="flt-n">' + n + (n === 1 ? ' match' : ' matches') + ' · <button type="button" class="flt-x" data-fclear>Clear</button></span>' : '');
   }
+  var PREF_KEY = 'stockExplainer.prefs';
+  function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify({ mkt: st.mkt, cash: st.cash, flt: st.flt, cmp: st.cmp })); } catch (e) {} }
+  function loadPrefs() {
+    var p; try { p = JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch (e) { p = {}; }
+    if (p.mkt === 'US' || p.mkt === 'UK') st.mkt = p.mkt;
+    st.cash = p.cash === true;
+    if (Array.isArray(p.flt)) st.flt = p.flt.filter(function (k) { return FILTERS[k]; });
+    if (Array.isArray(p.cmp)) st.cmp = p.cmp.filter(function (s) { return BY[s]; }).slice(0, 3);
+    Array.prototype.forEach.call($('mkt').children, function (b) { b.classList.toggle('on', b.dataset.m === st.mkt); });
+    Array.prototype.forEach.call($('cash').children, function (b) { b.classList.toggle('on', (b.dataset.c === '1') === st.cash); });
+  }
   function renderGrid() {
+    savePrefs();
     var gs = (getWl().length ? ['★ Watchlist'] : []).concat(GROUPS);
     var html = gs.map(function (g) { return g === st.open ? full(g) : card(g); }).join('');
     $('grid').removeAttribute('aria-busy');
@@ -332,7 +335,7 @@
     var h = '<div class="dr-head"><div><div class="dr-tk">' + esc(d.s) + ' · ' + (d.market === 'UK' ? 'London' : 'US') + (d.sector ? ' · ' + esc(d.sector) : d.type === 'ETF' ? ' · Fund' : '') + '</div><h2 id="drName">' + esc(d.name) + '</h2></div><button type="button" class="dr-x" data-close aria-label="Close">×</button></div>';
     h += '<div class="dr-px"><span class="px-v">' + money(r.price, r.cur) + '</span><span class="' + sgn(r.d1) + '">' + pct(r.d1, 2) + ' today</span><span class="px-d">close ' + fdate(d.d[d.d.length - 1]) + '</span></div>';
     h += '<div class="dr-act"><button type="button" class="btn' + (inWl ? ' on' : '') + '" id="drWl">' + (inWl ? '★ Watching' : '☆ Watch') + '</button><button type="button" class="btn' + (st.cmp.indexOf(d.s) >= 0 ? ' on' : '') + '" id="drCmp">' + (st.cmp.indexOf(d.s) >= 0 ? '✓ In comparison' : '+ Compare') + '</button></div>';
-    h += whatIf(r) + worstFall(r) + divBox(d) + keyFacts(r);
+    h += summary(r, d) + whatIf(r) + worstFall(r) + divBox(d) + keyFacts(r);
     h += '<div class="dr-sig"><div class="dr-sig-h"><span>Signal</span><span class="sig big ' + sc.tone + '">' + sc.label + '</span><small>' + (sc.pts > 0 ? '+' : sc.pts < 0 ? '−' : '') + Math.abs(sc.pts) + ' from ' + sc.checks.length + ' checks</small></div>' + ['Business', 'Price', 'Track record'].map(function (g) {
       var cs2 = sc.checks.filter(function (c) { return c.g === g; });
       return cs2.length ? '<h4>' + g + '</h4><ul>' + cs2.map(function (c) {
@@ -360,6 +363,33 @@
       h += '<div class="wi"><span class="wi-n">' + esc(x[1]) + '</span><span class="wi-bar"><i class="' + (i ? 'y' : v >= 0 ? 'up' : 'dn') + '" style="width:' + w.toFixed(1) + '%"></i></span><b class="' + sgn(v) + '">' + k1(v) + '</b></div>';
     });
     return h + '<p class="dr-fine">In pounds, dividends reinvested. Past returns do not predict future ones.</p></div>';
+  }
+  function summary(r, d) {
+    var y = BY[yardstick(r)], nm = short(r.name), out = [];
+    if (y && y.s !== r.s && r.r2 != null && y.r2 != null) {
+      var gap = r.r2 - y.r2, yn = 'the ' + yardName(y.s);
+      var s1 = nm + (Math.abs(gap) < 3 ? ' roughly matched ' : gap > 0 ? ' beat ' : ' trailed ') + yn + ' over 2 years (' + pct(r.r2) + ' vs ' + pct(y.r2) + ', in £)';
+      if (r.dd2 != null && y.dd2 != null) {
+        var dg = r.dd2 - y.dd2;
+        s1 += Math.abs(dg) < 4 ? ', with a similar worst fall' : (gap > 0) === (dg > 0) ? ', but fell ' + (dg > 0 ? 'harder' : 'less') + ' at its worst (−' + r.dd2.toFixed(0) + '% vs −' + y.dd2.toFixed(0) + '%)' : ' and fell ' + (dg > 0 ? 'harder' : 'less') + ' at its worst (−' + r.dd2.toFixed(0) + '% vs −' + y.dd2.toFixed(0) + '%)';
+      }
+      out.push(s1 + '.');
+    } else if (r.r2 != null) {
+      out.push(nm + ' returned ' + pct(r.r2) + ' over 2 years in £' + (r.dd2 != null ? ', with a worst fall of −' + r.dd2.toFixed(0) + '%' : '') + '.');
+    }
+    if (r.type === 'ETF') {
+      out.push('It spreads your money over many companies' + (r.fee != null ? ' for a yearly fee of ' + feeTxt(r.fee) : '') + '.');
+    } else {
+      var b = r.score.checks.filter(function (c) { return c.g === 'Business'; }).reduce(function (a, c) { return a + c.v; }, 0), parts = [];
+      parts.push('The business checks are ' + (b >= 2 ? 'strong' : b <= -2 ? 'weak' : 'mixed') + (r.eg != null && Math.abs(r.eg) >= 0.05 ? ', with profits ' + (r.eg > 0 ? 'growing' : 'shrinking') : ''));
+      if (!r.pe || r.pe <= 0) parts.push('it is not making a profit at the moment');
+      else if (r.sector_pe) { var k = r.pe / r.sector_pe; parts.push('the price looks ' + (k < 0.8 ? 'cheap' : k > 1.25 ? 'expensive' : 'about average') + ' next to its sector (P/E ' + r.pe.toFixed(0) + ' vs ' + r.sector_pe.toFixed(0) + ')'); }
+      out.push(parts.join('; ') + '.');
+      var now = new Date().getFullYear();
+      if (d.dv_cut && d.dv_cut >= now - 3) out.push('It paid a smaller dividend in ' + d.dv_cut + ' than the year before.');
+      else if (d.dv_grow >= 10) out.push('It has raised or held its dividend for ' + d.dv_grow + ' years in a row.');
+    }
+    return out.length ? '<div class="dr-box dr-sum"><h3>In short</h3><p>' + esc(out.join(' ')) + '</p><p class="dr-fine">Describes the past only. Not a forecast or a recommendation.</p></div>' : '';
   }
   function worstFall(r) {
     if (r.dd2 == null) return '';
@@ -441,6 +471,7 @@
   }
   function renderTray() {
     var t = $('tray');
+    savePrefs();
     var show = st.cmp.length && !st.cmpOpen;
     t.hidden = !show; document.body.classList.toggle('has-tray', !!show);
     if (!show) return;
@@ -485,7 +516,7 @@
       var s = list[i], isY = s === yard;
       return { s: s, vals: vals, color: isY ? '#94a3b8' : CMP_COL[i], name: isY ? yardName(s) : short(BY[s].name), dash: isY ? '5 4' : null, w: isY ? 1.8 : 2.2 };
     });
-    var h = '<div class="dr-head"><div><div class="dr-tk">Side by side · in £, dividends reinvested</div><h2 id="drName">£1,000 invested ' + (st.cmpRange === 'Max' ? 'since ' + fdate(base[0]) : st.cmpRange[0] + (st.cmpRange === '1Y' ? ' year' : ' years') + ' ago') + '</h2></div><button type="button" class="dr-x" data-close aria-label="Close">×</button></div>';
+    var h = '<div class="dr-head"><div><div class="dr-tk">Side by side · in £, dividends reinvested</div><h2 id="drName">£1,000 invested ' + (st.cmpRange === 'Max' ? 'since ' + fdate(base[0]) : st.cmpRange[0] + (st.cmpRange === '1Y' ? ' year' : ' years') + ' ago') + '</h2></div><div class="dr-hb"><button type="button" class="btn" data-cmplink>Copy link</button><button type="button" class="dr-x" data-close aria-label="Close">×</button></div></div>';
     h += '<div class="dr-ch"><div class="seg" id="cmpRange">' + ['1Y', '2Y', '5Y', 'Max'].map(function (x) { return '<button type="button" data-cr="' + x + '" class="' + (st.cmpRange === x ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div><div class="legend">' + lines.map(function (l) { return '<span><i style="background:' + l.color + '"></i>' + esc(l.name) + '</span>'; }).join('') + '</div></div><div id="cmpChart" class="chart"></div>';
     h += '<div class="tbl-wrap"><table class="tbl cmp-t"><thead><tr><th class="c-co">Share</th><th>£1,000 →</th><th>Worst fall 2Y</th><th>Yield</th><th>P/E or fee</th><th>Signal</th><th></th></tr></thead><tbody>' + lines.map(function (l) {
       var r = BY[l.s], v = l.vals[l.vals.length - 1], isY = l.s === yard, p = v == null ? null : v / 10 - 100;
@@ -499,6 +530,7 @@
     }).join('') + '</tbody></table></div>';
     h += '<p class="dr-note">' + (yard ? 'The dashed line is the index fund many people hold instead. ' : '') + 'Past returns do not predict future ones. Educational information, not a recommendation.</p>';
     $('drBody').innerHTML = h;
+    saveHash();
     chart($('cmpChart'), base, lines, function (v) { return '£' + Math.round(v).toLocaleString('en-GB'); }, function (v) { return '£' + (v >= 10000 ? Math.round(v / 1000) + 'k' : Math.round(v).toLocaleString('en-GB')); }, { base: 1000 });
   }
 
@@ -527,8 +559,16 @@
 
   /* ---------- misc ---------- */
   function flash(msg) { var n = document.createElement('div'); n.className = 'toast'; n.textContent = msg; document.body.appendChild(n); setTimeout(function () { n.remove(); }, 2200); }
-  function saveHash() { history.replaceState(null, '', st.dr ? '#' + st.dr : location.pathname + location.search); }
-  function readHash() { var h = decodeURIComponent(location.hash.slice(1)).toUpperCase(); if (BY[h]) openDetail(h); }
+  function saveHash() { history.replaceState(null, '', st.dr ? '#' + st.dr : st.cmpOpen && st.cmp.length ? '#compare=' + st.cmp.join(',') : location.pathname + location.search); }
+  function readHash() {
+    var h = decodeURIComponent(location.hash.slice(1)).toUpperCase();
+    if (h.indexOf('COMPARE=') === 0) {
+      var list = h.slice(8).split(',').filter(function (s, i, a) { return BY[s] && a.indexOf(s) === i; }).slice(0, 3);
+      if (list.length) { st.cmp = list; openCompare(); }
+      return;
+    }
+    if (BY[h]) openDetail(h);
+  }
 
   function init() {
     fetch('data/index.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (ix) {
@@ -539,7 +579,7 @@
       });
       ix.tickers.forEach(function (t) { t.score = score(t); t.sc = t.score.pts; });
       $('updated').textContent = new Date(ix.updated.replace('Z', ':00Z')).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-      renderYards(); renderGrid(); readHash();
+      loadPrefs(); renderYards(); renderGrid(); renderTray(); readHash();
     }).catch(function () { $('grid').innerHTML = '<p class="ld">Could not load data. Please try again later.</p>'; });
 
     $('cash').addEventListener('click', function (e) { var b = e.target.closest('[data-c]'); if (!b) return; st.cash = b.dataset.c === '1'; Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); renderGrid(); });
@@ -558,6 +598,12 @@
       var r = e.target.closest('#drRange [data-r]'); if (r) { st.drRange = r.dataset.r; Array.prototype.forEach.call(r.parentNode.children, function (x) { x.classList.toggle('on', x === r); }); drawDetail(CACHE[st.dr]); return; }
       if (e.target.closest('#drWl')) { toggleWl(st.dr); renderDetailKeep(); return; }
       if (e.target.closest('#drCmp')) { toggleCmp(st.dr); renderDetailKeep(); return; }
+      if (e.target.closest('[data-cmplink]')) {
+        var url = location.href;
+        if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { flash('Link copied'); }, function () { flash(url); });
+        else flash(url);
+        return;
+      }
       var cr = e.target.closest('[data-cr]'); if (cr) { st.cmpRange = cr.dataset.cr; renderCompare(); return; }
       var rm = e.target.closest('[data-cmprm]'); if (rm) { toggleCmp(rm.dataset.cmprm); if (st.cmp.length) renderCompare(); else closeDrawer(); return; }
       var op = e.target.closest('[data-open]'); if (op) { openDetail(op.dataset.open); return; }

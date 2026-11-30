@@ -99,12 +99,7 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.025em;color:var(--ink);line-h
 .ind-h{display:flex;align-items:flex-start;gap:12px;padding:16px 16px 10px}
 .ind-t{min-width:0;flex:1}
 .ind-h h2{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;letter-spacing:-.015em;line-height:1.25}
-.ind-h h2::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--gc);flex-shrink:0}
-.ind-t small{display:block;font-size:12.5px;color:var(--ink3);margin:1px 0 0 17px}
-.ind-ix{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex-shrink:0;padding-top:2px}
-.ind-ix button{border:0;background:none;font-size:12px;color:var(--ink3);cursor:pointer;white-space:nowrap;padding:0}
-.ind-ix button:hover{color:var(--ink)}
-.ind-ix b{font-weight:700;margin-left:3px}
+.ind-t small{display:block;font-size:12.5px;color:var(--ink3);margin-top:1px}
 .ind-close{flex-shrink:0;height:32px;border:1px solid var(--line2);background:var(--surface);border-radius:var(--r-md);padding:0 12px;font-size:13px;font-weight:600;color:var(--ink2);cursor:pointer}
 .ind-close:hover{border-color:var(--ink4);color:var(--ink)}
 .ind-cols,.it{display:grid;grid-template-columns:minmax(0,1fr) 52px 74px 70px;gap:8px;align-items:center}
@@ -337,3 +332,7 @@ body.noscroll .ff-back{display:none}
 @keyframes sheet{from{transform:translateY(60px);opacity:0}}
 @keyframes sheetOut{to{transform:translateY(60px);opacity:0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* plain-English summary + compare link */
+.dr-sum p:not(.dr-fine){font-size:15px;line-height:1.55;color:var(--ink);margin-top:8px}
+.dr-hb{display:flex;align-items:center;gap:8px;flex-shrink:0}

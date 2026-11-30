@@ -12,6 +12,9 @@ Quick filters (pays a dividend, strong signal, fell less than its index, near it
 narrow every card at once. Tap **+ Compare** on up to 3 shares to see them on one chart in pounds,
 from £1,000, against the index fund, with a summary table. Dividend payers show their record:
 years paid, years raised or held, the last drop and the last 10 years as bars.
+Each share opens with an "In short" summary in plain English, built from the same figures.
+Market, view, filters and compare picks are remembered in the browser, and a comparison has
+its own link (for example `#compare=AAPL,KO,VUSA.L`).
 Fund fees come from Yahoo where it has them, otherwise from a short list in `build.py` (checked 30 Nov 2026).
 
 Live at **https://arashnassirpour.com/stock-explainer/**
