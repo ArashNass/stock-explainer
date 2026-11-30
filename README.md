@@ -1,8 +1,8 @@
 # Stock Explainer
 
 A fast page for comparing the largest US and UK shares and index funds, laid out
-as a grid of industry cards. Each card lists its top 10 by size with the 5-year
-return in pounds, a 2-year sparkline, dividend yield and a Strong / Mixed / Weak signal (seven fixed
+as a grid of industry cards. Each card lists its top 10 by size with the 1-year
+and 2-year returns in pounds (click a column to sort), dividend yield and a Strong / Mixed / Weak signal (seven fixed
 checks on business quality, price and track record, explained on the page), under
 an index-fund yardstick row, and expands to a full comparison table: 1Y and 2Y returns, distance from
 the 2-year high, yield, P/E, profit growth, margin and signal. A toggle shows returns as what £1,000 became. Tap any share for its 1Y / 2Y / 5Y /
