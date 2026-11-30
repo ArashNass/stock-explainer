@@ -8,6 +8,10 @@ an index-fund yardstick row, and expands to a full comparison table: 1Y and 2Y r
 the 2-year high, worst fall in 2 years, yield, P/E, profit growth, margin (yearly fee for funds) and signal. A toggle shows returns as what £1,000 became. Tap any share for its 1Y / 2Y / 5Y /
 Max chart, a £1,000 what-if and the worst 2-year fall against the index fund, a fund's yearly fee, next results and ex-dividend
 dates, the analysts' average rating and target, and the signal's reasons.
+Quick filters (pays a dividend, strong signal, fell less than its index, near its 2-year high)
+narrow every card at once. Tap **+ Compare** on up to 3 shares to see them on one chart in pounds,
+from £1,000, against the index fund, with a summary table. Dividend payers show their record:
+years paid, years raised or held, the last drop and the last 10 years as bars.
 Fund fees come from Yahoo where it has them, otherwise from a short list in `build.py` (checked 30 Nov 2026).
 
 Live at **https://arashnassirpour.com/stock-explainer/**

@@ -3,6 +3,7 @@ tickers.txt and write static JSON next to the web page in dist/.
 
   data/index.json      one row of ready-made stats per ticker (the tables)
   data/t/<SYM>.json    2 years of daily closes + full weekly history (charts)
+  data/fx.json         weekly GBP/USD, for the side-by-side chart
 
 Usage:  python build.py [--dist dist] [--only AAPL,VOD.L]
 """
@@ -198,6 +199,39 @@ def fetch_info(sym, tries=3):
     return {}
 
 
+def dividend_record(sym, scale):
+    """Yearly dividend totals for the last 10 full years, the paying and growing
+    streaks, and the most recent cut (a year more than 15% below the one before)."""
+    try:
+        d = yf.Ticker(sym).dividends
+    except Exception as e:
+        print(f"  dividends {sym}: {e}", file=sys.stderr)
+        return {}
+    if d is None or not len(d):
+        return {}
+    by = {}
+    for ts, v in d.items():
+        by[ts.year] = by.get(ts.year, 0.0) + float(v)
+    now = datetime.now().year
+    full = [y for y in by if y < now]
+    if not full:
+        return {}
+    first = min(full)
+    paid, y = 0, now - 1
+    while by.get(y, 0) > 0:
+        paid, y = paid + 1, y - 1
+    grow, y = 0, now - 1
+    while by.get(y, 0) > 0 and by.get(y - 1, 0) > 0 and by[y] >= by[y - 1] * 0.98:
+        grow, y = grow + 1, y - 1
+    cut = None
+    for y in range(now - 1, now - 11, -1):
+        if by.get(y - 1, 0) > 0 and by.get(y, 0) < by[y - 1] * 0.85:
+            cut = y
+            break
+    return {"dv": [[y, round(by.get(y, 0.0) * scale, 4)] for y in range(max(first, now - 10), now)],
+            "dv_paid": paid, "dv_grow": grow, "dv_cut": cut, "dv_since": first}
+
+
 def fund_yield(sym):
     """Trailing 12-month dividends / price, for funds Yahoo gives no yield for."""
     try:
@@ -294,6 +328,9 @@ def stats(r, sectors, fx):
     out.update(worst_fall(r["d"][-504:], c[-504:]))
     if r.get("fee") is not None:
         out["fee"] = r["fee"]
+    for k in ("dv_paid", "dv_grow", "dv_cut", "dv_since"):
+        if r.get(k) is not None:
+            out[k] = r[k]
     for k in ("hi5", "hi5d", "lo5", "lo5d"):
         if r.get(k) is not None:
             out[k] = r[k]
@@ -406,6 +443,8 @@ def main():
             "wc": [float(f"{x * scale:.5g}") for x in wc],
         }
         rec.update(five_year_range(wk["hl"], scale))
+        if rec["type"] == "EQUITY":
+            rec.update(dividend_record(s, scale))
         (tdir / f"{s}.json").write_text(json.dumps(rec, separators=(",", ":")))
         records.append(rec)
         if n % 25 == 0:
@@ -432,6 +471,9 @@ def main():
         "tickers": sorted(rows, key=lambda x: -(x.get("size") or 0)),
     }
     (dist / "data" / "index.json").write_text(json.dumps(index, separators=(",", ":")))
+    # Weekly dollars-per-pound, for comparing US and UK shares in pounds on one chart.
+    (dist / "data" / "fx.json").write_text(json.dumps(
+        {"d": fx["wd"], "c": [float(f"{x:.5g}") for x in fx["wc"]]}, separators=(",", ":")))
 
     print(f"Wrote {len(records)} tickers ({len(stale)} from the last published copy)")
     if failed:
