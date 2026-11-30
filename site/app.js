@@ -127,9 +127,10 @@
     var up = vals[vals.length - 1] >= vals[0];
     return '<svg class="spk2 ' + (up ? 'up' : 'dn') + '" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" aria-hidden="true"><polyline points="' + pts + '"/></svg>';
   }
+  function feeTxt(f) { return +f.toFixed(3) + '%'; }
   function yld(r) { return r.dy ? r.dy.toFixed(1) + '% yield' : 'no dividend'; }
   function row(r, yard) {
-    return '<button type="button" class="it' + (yard ? ' yard' : '') + '" data-open="' + esc(r.s) + '"><span class="it-n"><b>' + (yard ? yardName(r.s) : esc(short(r.name))) + '</b><small>' + esc(r.s.replace(/\.L$/, '')) + ' · ' + money(r.price, r.cur) + ' · ' + yld(r) + (yard ? '' : soon(r)) + '</small></span>' +
+    return '<button type="button" class="it' + (yard ? ' yard' : '') + '" data-open="' + esc(r.s) + '"><span class="it-n"><b>' + (yard ? yardName(r.s) : esc(short(r.name))) + '</b><small>' + esc(r.s.replace(/\.L$/, '')) + ' · ' + (r.type === 'ETF' && r.fee != null ? feeTxt(r.fee) + ' fee' : money(r.price, r.cur)) + ' · ' + yld(r) + (yard ? '' : soon(r)) + '</small></span>' +
       '<span class="it-r it-r1 ' + sgn(r.r1) + '">' + ret(r.r1) + '</span><span class="it-r ' + sgn(r.r2) + '">' + ret(r.r2) + '</span>' + (yard ? '<span class="sig2 idx"><b>Yardstick</b></span>' : sig2(r)) + '</button>';
   }
 
@@ -137,7 +138,7 @@
     var all = members(g);
     if (!all.length) return '';
     var k = st.csort[g] || 'size', d = st.cdir[g] || -1, a = sorted(all, k, d), col = GCOL[g] || '#0f2350';
-    var h = '<article class="ind" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><span class="ind-ic">' + esc(g.replace('★ ', '').charAt(0)) + '</span><div class="ind-t"><h2>' + esc(g) + '</h2><small>' + all.length + (all.length === 1 ? ' share' : ' shares') + '</small></div></header>';
+    var h = '<article class="ind" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><div class="ind-t"><h2>' + esc(g) + '</h2><small>' + all.length + (all.length === 1 ? ' share' : ' shares') + '</small></div></header>';
     h += '<div class="ind-cols" role="group" aria-label="Sort ' + esc(g) + '">' + CCOLS.map(function (x) {
       var on = k === x[0];
       return '<button type="button" data-csort="' + x[0] + '" data-g="' + esc(g) + '" title="' + x[2] + '" class="' + (on ? 'on' : '') + '">' + (x[0] === 'size' ? 'Share' + (on ? '<em> · by size</em>' : '') : x[1]) + (on ? (d < 0 ? ' ↓' : ' ↑') : '') + '</button>';
@@ -154,14 +155,17 @@
   var COLS = [
     { k: 'name', h: 'Share' }, { k: 'price', h: 'Price' }, { k: 'r1', h: '1Y £' }, { k: 'r2', h: '2Y £' },
     { k: 'off_hi2', h: 'From 2Y high', tip: 'How far the price is below its highest close of the last 2 years' },
+    { k: 'dd2', h: 'Worst fall', tip: 'Biggest drop from a high in the last 2 years' },
     { k: 'dy', h: 'Yield' }, { k: 'pe', h: 'P/E', tip: 'Price ÷ yearly profit per share; sector median in grey' },
     { k: 'eg', h: 'Profit growth', tip: 'Change in profit over the last year' }, { k: 'pm', h: 'Margin', tip: 'Share of sales kept as profit' },
     { k: 'sc', h: 'Signal', tip: 'B = business, P = price, T = track record' }
   ];
   function full(g) {
     var a = sorted(members(g), st.sort, st.dir), col = GCOL[g] || '#0f2350';
-    var h = '<article class="ind open" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><span class="ind-ic">' + esc(g.replace('★ ', '').charAt(0)) + '</span><div class="ind-t"><h2>' + esc(g) + '</h2><small>All ' + a.length + ' shares · tap a column to sort</small></div><button type="button" class="ind-close" data-collapse>Back to top 10</button></header>';
-    h += '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + COLS.map(function (c) {
+    var isF = g === 'Index funds', cols = isF ? COLS.filter(function (c) { return c.k !== 'eg' && c.k !== 'pm'; }) : COLS;
+    if (isF) cols.splice(cols.length - 1, 0, { k: 'fee', h: 'Yearly fee', tip: 'Ongoing charge, taken from the fund each year' });
+    var h = '<article class="ind open" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><div class="ind-t"><h2>' + esc(g) + '</h2><small>All ' + a.length + ' shares · tap a column to sort</small></div><button type="button" class="ind-close" data-collapse>Back to top 10</button></header>';
+    h += '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + cols.map(function (c) {
       var on = st.sort === c.k;
       return '<th' + (c.k === 'name' ? ' class="c-co"' : '') + (c.tip ? ' title="' + esc(c.tip) + '"' : '') + '><button type="button" data-sort="' + c.k + '" class="' + (on ? 'on' : '') + '">' + c.h + (on ? (st.dir < 0 ? ' ↓' : ' ↑') : '') + '</button></th>';
     }).join('') + '</tr></thead><tbody>';
@@ -172,10 +176,12 @@
         '<td class="n">' + money(r.price, r.cur) + '</td>' +
         '<td class="n ' + sgn(r.r1) + '">' + ret(r.r1) + '</td><td class="n ' + sgn(r.r2) + '">' + ret(r.r2) + '</td>' +
         '<td class="n">' + (r.off_hi2 == null ? '–' : r.off_hi2 < 0.5 ? '<span class="up">at high</span>' : '−' + r.off_hi2.toFixed(0) + '%') + '</td>' +
+        '<td class="n">' + (r.dd2 == null ? '–' : r.dd2 < 0.5 ? 'none' : '<span class="' + (r.dd2 > 35 ? 'dn' : '') + '">−' + r.dd2.toFixed(0) + '%</span>') + '</td>' +
         '<td class="n">' + (r.dy ? r.dy.toFixed(1) + '%' : '–') + '</td>' +
         '<td class="n">' + (r.type === 'ETF' ? (r.pe ? r.pe.toFixed(0) : '–') : '<span class="tag ' + pe[0] + '">' + pe[1] + '</span>' + (r.sector_pe ? '<small>sector ' + r.sector_pe.toFixed(0) + '</small>' : '')) + '</td>' +
+        (isF ? '<td class="n">' + (r.fee == null ? '–' : feeTxt(r.fee)) + '</td>' :
         '<td class="n ' + (r.eg == null ? '' : sgn(r.eg)) + '">' + (r.eg == null ? '–' : pct(r.eg * 100)) + '</td>' +
-        '<td class="n ' + (r.pm != null && r.pm < 0 ? 'dn' : '') + '">' + (r.pm == null ? '–' : pct(r.pm * 100).replace('+', '')) + '</td>' +
+        '<td class="n ' + (r.pm != null && r.pm < 0 ? 'dn' : '') + '">' + (r.pm == null ? '–' : pct(r.pm * 100).replace('+', '')) + '</td>') +
         '<td class="c">' + (yard ? '<span class="sig2 idx"><b>Yardstick</b></span>' : sig2(r)) + '</td></tr>';
     }
     if (ys && BY[ys]) h += tr(BY[ys], true);
@@ -281,7 +287,6 @@
     for (i = n + 1; i < c.length; i++) { var e = c[i] - c[i - 1]; g = (g * (n - 1) + Math.max(e, 0)) / n; l = (l * (n - 1) + Math.max(-e, 0)) / n; }
     return l === 0 ? 100 : 100 - 100 / (1 + g / l);
   }
-  function maxDd(c) { var p = c[0], w = 0; c.forEach(function (x) { if (x > p) p = x; w = Math.min(w, x / p - 1); }); return -w * 100; }
 
   function openDetail(s) {
     if (!BY[s]) return;
@@ -295,10 +300,9 @@
 
   function renderDetail(d) {
     var r = BY[d.s], c = d.c, inWl = getWl().indexOf(d.s) >= 0, sc = r.score;
-    var rs = rsi(c), dd = maxDd(c.slice(-252)), tr = trendTone(r.trend), rk = riskTone(r.vol), pe = peTone(r), y = yTone(r.dy);
+    var rs = rsi(c), tr = trendTone(r.trend), rk = riskTone(r.vol), pe = peTone(r), y = yTone(r.dy);
     var rsT = rs == null ? ['neu', '–'] : rs >= 70 ? ['cau', 'Overbought'] : rs <= 30 ? ['cau', 'Oversold'] : ['neu', 'Normal'];
     var hiT = r.off_hi <= 5 ? 'pos' : r.off_hi >= 25 ? 'cau' : 'neu';
-    var ddT = dd < 15 ? 'pos' : dd > 35 ? 'cau' : 'neu';
     var tiles = [
       ['1 year', pct(r.r1), sgn(r.r1), 'in £, with dividends'],
       ['2 years', pct(r.r2), sgn(r.r2), 'in £, with dividends'],
@@ -306,15 +310,14 @@
       ['Trend', tr[1], 'tag ' + tr[0], 'vs 200-day average'],
       ['RSI', rs == null ? '–' : rs.toFixed(0), '', '<span class="tag ' + rsT[0] + '">' + rsT[1] + '</span>'],
       ['Below 1-year high', r.off_hi < 0.5 ? 'At high' : '−' + r.off_hi.toFixed(0) + '%', '', '<span class="tag ' + hiT + '">' + (hiT === 'pos' ? 'Near high' : hiT === 'cau' ? 'Far below' : 'Mid-range') + '</span>'],
-      ['P/E', pe[1], 'tag ' + pe[0], r.type === 'ETF' ? 'fund' : r.sector_pe ? 'sector ' + r.sector_pe.toFixed(0) : ''],
+      r.type === 'ETF' ? ['Yearly fee', r.fee == null ? '–' : feeTxt(r.fee), '', r.fee == null ? '' : '£' + (r.fee * 10).toFixed(2) + ' per £1,000'] : ['P/E', pe[1], 'tag ' + pe[0], r.sector_pe ? 'sector ' + r.sector_pe.toFixed(0) : ''],
       ['Yield', y[1], y[0] === 'cau' ? 'cau-t' : '', 'a year'],
-      ['Risk', rk[1], 'tag ' + rk[0], r.vol != null ? r.vol.toFixed(0) + '% swings' : ''],
-      ['Worst fall, 1 year', '−' + dd.toFixed(0) + '%', '', '<span class="tag ' + ddT + '">' + (ddT === 'pos' ? 'Shallow' : ddT === 'cau' ? 'Deep' : 'Moderate') + '</span>']
+      ['Risk', rk[1], 'tag ' + rk[0], r.vol != null ? r.vol.toFixed(0) + '% swings' : '']
     ];
     var h = '<div class="dr-head"><div><div class="dr-tk">' + esc(d.s) + ' · ' + (d.market === 'UK' ? 'London' : 'US') + (d.sector ? ' · ' + esc(d.sector) : d.type === 'ETF' ? ' · Fund' : '') + '</div><h2 id="drName">' + esc(d.name) + '</h2></div><button type="button" class="dr-x" data-close aria-label="Close">×</button></div>';
     h += '<div class="dr-px"><span class="px-v">' + money(r.price, r.cur) + '</span><span class="' + sgn(r.d1) + '">' + pct(r.d1, 2) + ' today</span><span class="px-d">close ' + fdate(d.d[d.d.length - 1]) + '</span></div>';
     h += '<div class="dr-act"><button type="button" class="btn' + (inWl ? ' on' : '') + '" id="drWl">' + (inWl ? '★ Watching' : '☆ Watch') + '</button></div>';
-    h += whatIf(r) + keyFacts(r);
+    h += whatIf(r) + worstFall(r) + keyFacts(r);
     h += '<div class="dr-sig"><div class="dr-sig-h"><span>Signal</span><span class="sig big ' + sc.tone + '">' + sc.label + '</span><small>' + (sc.pts > 0 ? '+' : sc.pts < 0 ? '−' : '') + Math.abs(sc.pts) + ' from ' + sc.checks.length + ' checks</small></div>' + ['Business', 'Price', 'Track record'].map(function (g) {
       var cs2 = sc.checks.filter(function (c) { return c.g === g; });
       return cs2.length ? '<h4>' + g + '</h4><ul>' + cs2.map(function (c) {
@@ -343,8 +346,24 @@
     });
     return h + '<p class="dr-fine">In pounds, dividends reinvested. Past returns do not predict future ones.</p></div>';
   }
+  function worstFall(r) {
+    if (r.dd2 == null) return '';
+    var y = BY[yardstick(r)], rows = [[r, short(r.name)]];
+    if (y && y.s !== r.s && y.dd2 != null) rows.push([y, yardName(y.s)]);
+    var max = Math.max.apply(null, rows.map(function (x) { return x[0].dd2; })) || 1;
+    var h = '<div class="dr-box"><h3>Worst fall in the last 2 years</h3>';
+    rows.forEach(function (x, i) {
+      var v = x[0].dd2;
+      h += '<div class="wi"><span class="wi-n">' + esc(x[1]) + '</span><span class="wi-bar"><i class="' + (i ? 'y' : 'dn') + '" style="width:' + Math.max(2, v / max * 100).toFixed(1) + '%"></i></span><b>' + (v < 0.5 ? 'none' : '−' + v.toFixed(0) + '%') + '</b></div>';
+    });
+    if (r.dd2 >= 0.5) h += '<p class="dr-fine">From its high in ' + month(r.dd2p) + ' to its low in ' + month(r.dd2t) + '. ' + (r.dd2r <= 0 ? 'It has since climbed back above that high.' : 'It is still ' + r.dd2r.toFixed(0) + '% below that high.') + ' This is the drop you would have had to sit through.</p>';
+    return h + '</div>';
+  }
   function keyFacts(r) {
-    if (r.type === 'ETF') return '';
+    if (r.type === 'ETF') {
+      if (r.fee == null) return '';
+      return '<div class="dr-box"><h3>Yearly fee</h3><div class="kd"><div><span>Ongoing charge</span><b>' + feeTxt(r.fee) + ' a year</b><small>about £' + (r.fee * 10).toFixed(2) + ' on every £1,000</small></div><div><span>On £10,000</span><b>about £' + Math.round(r.fee * 100) + ' a year</b><small>more as the fund grows</small></div></div><p class="dr-fine">Taken from the fund’s value, so it is already in the returns shown. Similar funds with lower fees keep more of the return.</p></div>';
+    }
     var h = '<div class="dr-box"><h3>Key dates</h3><div class="kd">';
     if (r.next_res) { var n = daysTo(r.next_res); h += '<div><span>Next results</span><b>' + fdate(r.next_res) + '</b><small>' + (n === 0 ? 'today' : 'in ' + n + ' days') + (r.res_est ? ' · estimated' : '') + '</small></div>'; }
     else h += '<div><span>Next results</span><b>Not announced</b></div>';

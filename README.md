@@ -5,9 +5,10 @@ as a grid of industry cards. Each card lists its top 10 by size with the 1-year
 and 2-year returns in pounds (click a column to sort), dividend yield and a Strong / Mixed / Weak signal (seven fixed
 checks on business quality, price and track record, explained on the page), under
 an index-fund yardstick row, and expands to a full comparison table: 1Y and 2Y returns, distance from
-the 2-year high, yield, P/E, profit growth, margin and signal. A toggle shows returns as what £1,000 became. Tap any share for its 1Y / 2Y / 5Y /
-Max chart, a £1,000 what-if against the index fund, next results and ex-dividend
+the 2-year high, worst fall in 2 years, yield, P/E, profit growth, margin (yearly fee for funds) and signal. A toggle shows returns as what £1,000 became. Tap any share for its 1Y / 2Y / 5Y /
+Max chart, a £1,000 what-if and the worst 2-year fall against the index fund, a fund's yearly fee, next results and ex-dividend
 dates, the analysts' average rating and target, and the signal's reasons.
+Fund fees come from Yahoo where it has them, otherwise from a short list in `build.py` (checked 30 Nov 2026).
 
 Live at **https://arashnassirpour.com/stock-explainer/**
 

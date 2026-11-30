@@ -234,6 +234,27 @@ def back(wd, wc, years):
     return wc[i]
 
 
+# Yearly fees (TER, %) for London funds Yahoo gives no figure for.
+# From justETF fund pages, read 30 Nov 2026; Yahoo's own figure wins when present.
+FEES = {"VUSA.L": 0.07, "VWRL.L": 0.14, "VUKE.L": 0.09, "VEVE.L": 0.12, "VFEM.L": 0.17}
+
+
+def worst_fall(d, c):
+    """Biggest peak-to-trough fall in the given closes, with dates and whether it has recovered."""
+    peak, pi, best = c[0], 0, (0.0, 0, 0)
+    for i, x in enumerate(c):
+        if x > peak:
+            peak, pi = x, i
+        f = x / peak - 1
+        if f < best[0]:
+            best = (f, pi, i)
+    f, pi, ti = best
+    if f > -0.005:
+        return {"dd2": 0}
+    return {"dd2": round(-f * 100, 1), "dd2p": d[pi][:7], "dd2t": d[ti][:7],
+            "dd2r": round((1 - c[-1] / c[pi]) * 100, 1)}
+
+
 def stats(r, sectors, fx):
     c, wd, wc = r["c"], r.get("wd") or [], r.get("wc") or []
     nd, nc = wd, wc                       # native currency, for the all-time figure
@@ -270,6 +291,9 @@ def stats(r, sectors, fx):
     out["vol"] = round(math.sqrt(sum((x - m) ** 2 for x in rets) / (len(rets) - 1) * 252) * 100, 1)
     out["off_hi"] = round((1 - last / max(y)) * 100, 1)
     out["off_hi2"] = round((1 - last / max(c[-504:])) * 100, 1)
+    out.update(worst_fall(r["d"][-504:], c[-504:]))
+    if r.get("fee") is not None:
+        out["fee"] = r["fee"]
     for k in ("hi5", "hi5d", "lo5", "lo5d"):
         if r.get(k) is not None:
             out[k] = r[k]
@@ -360,6 +384,7 @@ def main():
             "dy": dy,
             "mcap": num(info.get("marketCap"), 0),
             "aum": num(info.get("totalAssets"), 0),
+            "fee": (num(info.get("netExpenseRatio"), 3) or FEES.get(s)) if qt == "ETF" else None,
             "eg": num(info.get("earningsGrowth"), 3),
             "rg": num(info.get("revenueGrowth"), 3),
             "pm": num(info.get("profitMargins"), 3),
