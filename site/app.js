@@ -94,7 +94,6 @@
   /* ---------- industry cards ---------- */
   var GCOL = { 'Tech': '#4f46e5', 'Finance': '#0891b2', 'Healthcare': '#db2777', 'Consumer': '#ea580c', 'Energy & mining': '#65a30d', 'Industrials': '#7c3aed', 'Media & telecom': '#2563eb', 'Utilities & property': '#0d9488', 'Index funds': '#0f2350', '★ Watchlist': '#ca8a04' };
   var CCOLS = [['size', 'Share', 'Sort by company size'], ['r1', '1Y £', 'Sort by 1-year return in £'], ['r2', '2Y £', 'Sort by 2-year return in £'], ['sc', 'Signal', 'Sort by signal score']];
-  var GROUPS3 = [['Business', 'B'], ['Price', 'P'], ['Track record', 'T']];
   st.csort = {}; st.cdir = {};
 
   var FILTERS = {
@@ -119,45 +118,40 @@
       return p * d || (y.size || 0) - (x.size || 0);
     });
   }
-  function gTone(r, g) {
-    var v = 0, n = 0; r.score.checks.forEach(function (c) { if (c.g === g) { v += c.v; n++; } });
-    return n ? (v > 0 ? 'pos' : v < 0 ? 'cau' : 'neu') : 'na';
-  }
-  function sig2(r) {
-    return '<span class="sig2 ' + r.score.tone + '"><span class="dots">' + GROUPS3.map(function (g) {
-      return '<i class="' + gTone(r, g[0]) + '" title="' + g[0] + '">' + g[1] + '</i>';
-    }).join('') + '</span><b>' + r.score.label + '</b></span>';
-  }
-  function spk(vals, w, h) {
-    if (!vals || vals.length < 2) return '<span class="spk2"></span>';
-    w = w || 56; h = h || 22;
-    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), r = hi - lo || 1;
-    var pts = vals.map(function (v, i) { return (i / (vals.length - 1) * w).toFixed(1) + ',' + (h - 2 - (v - lo) / r * (h - 4)).toFixed(1); }).join(' ');
-    var up = vals[vals.length - 1] >= vals[0];
-    return '<svg class="spk2 ' + (up ? 'up' : 'dn') + '" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" aria-hidden="true"><polyline points="' + pts + '"/></svg>';
+  function sig2(r) { return '<span class="sigb ' + r.score.tone + '">' + r.score.label + '</span>'; }
+  function idxTag() { return '<span class="sigb idx">Index fund</span>'; }
+  function vsIdx(r) {
+    var y = BY[yardstick(r)];
+    if (!y || y.s === r.s || r.r2 == null || y.r2 == null) return '';
+    var d = r.r2 - y.r2;
+    return '<small class="vs ' + (d >= 0 ? 'up' : 'dn') + '" title="' + (d >= 0 ? 'Beat' : 'Behind') + ' the ' + yardName(y.s) + ' (' + pct(y.r2) + ') over 2 years">' + (d >= 0 ? 'beat index' : 'behind index') + '</small>';
   }
   function feeTxt(f) { return +f.toFixed(3) + '%'; }
   function yld(r) { return r.dy ? r.dy.toFixed(1) + '% yield' : 'no dividend'; }
-  function row(r, yard) {
-    return '<button type="button" class="it' + (yard ? ' yard' : '') + '" data-open="' + esc(r.s) + '"><span class="it-n"><b>' + (yard ? yardName(r.s) : esc(short(r.name))) + '</b><small>' + esc(r.s.replace(/\.L$/, '')) + ' · ' + (r.type === 'ETF' && r.fee != null ? feeTxt(r.fee) + ' fee' : money(r.price, r.cur)) + ' · ' + yld(r) + (yard ? '' : soon(r)) + '</small></span>' +
-      '<span class="it-r it-r1 ' + sgn(r.r1) + '">' + ret(r.r1) + '</span><span class="it-r ' + sgn(r.r2) + '">' + ret(r.r2) + '</span>' + (yard ? '<span class="sig2 idx"><b>Yardstick</b></span>' : sig2(r)) + '</button>';
+  function row(r) {
+    return '<button type="button" class="it" data-open="' + esc(r.s) + '"><span class="it-n"><b>' + esc(short(r.name)) + '</b><small>' + esc(r.s.replace(/\.L$/, '')) + (r.type === 'ETF' && r.fee != null ? ' · ' + feeTxt(r.fee) + ' fee' : '') + ' · ' + yld(r) + soon(r) + '</small></span>' +
+      '<span class="it-r it-r1 ' + sgn(r.r1) + '">' + ret(r.r1) + '</span><span class="it-r ' + sgn(r.r2) + '">' + ret(r.r2) + vsIdx(r) + '</span><span class="it-s">' + sig2(r) + '</span></button>';
+  }
+  function idxHead(all, g) {
+    if (g === 'Index funds') return '';
+    var ms = ['US', 'UK'].filter(function (m) { return all.some(function (r) { return r.market === m; }); });
+    return '<div class="ind-ix">' + ms.map(function (m) {
+      var y = BY[m === 'US' ? 'VUSA.L' : 'ISF.L']; if (!y) return '';
+      return '<button type="button" data-open="' + y.s + '" title="2-year return of the ' + yardName(y.s) + ', in £">' + yardName(y.s).replace(' fund', '') + ' <b class="' + sgn(y.r2) + '">' + ret(y.r2) + '</b></button>';
+    }).join('') + '</div>';
   }
 
   function card(g) {
     var all = members(g);
     if (!all.length) return '';
     var k = st.csort[g] || 'size', d = st.cdir[g] || -1, a = sorted(all, k, d), col = GCOL[g] || '#0f2350';
-    var h = '<article class="ind" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><div class="ind-t"><h2>' + esc(g) + '</h2><small>' + all.length + (all.length === 1 ? ' share' : ' shares') + '</small></div></header>';
+    var h = '<article class="ind" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><div class="ind-t"><h2>' + esc(g) + '</h2><small>' + all.length + (all.length === 1 ? ' share' : ' shares') + '</small></div>' + idxHead(all, g) + '</header>';
     h += '<div class="ind-cols" role="group" aria-label="Sort ' + esc(g) + '">' + CCOLS.map(function (x) {
       var on = k === x[0];
       return '<button type="button" data-csort="' + x[0] + '" data-g="' + esc(g) + '" title="' + x[2] + '" class="' + (on ? 'on' : '') + '">' + (x[0] === 'size' ? 'Share' + (on ? '<em> · by size</em>' : '') : x[1]) + (on ? (d < 0 ? ' ↓' : ' ↑') : '') + '</button>';
     }).join('') + '</div>';
-    if (g !== 'Index funds') {
-      var us = all.filter(function (r) { return r.market === 'US'; }).length, ys = st.mkt === 'UK' || (st.mkt === 'all' && us * 2 < all.length) ? 'ISF.L' : 'VUSA.L';
-      if (BY[ys]) h += row(BY[ys], true);
-    }
-    h += '<div class="ind-l">' + a.slice(0, TOP).map(function (r) { return row(r); }).join('') + '</div>';
-    h += all.length > TOP ? '<button type="button" class="ind-more" data-expand="' + esc(g) + '">Compare all ' + all.length + ' in detail <span>→</span></button>' : '<button type="button" class="ind-more" data-expand="' + esc(g) + '">Compare in detail <span>→</span></button>';
+    h += '<div class="ind-l">' + a.slice(0, TOP).map(row).join('') + '</div>';
+    h += '<button type="button" class="ind-more" data-expand="' + esc(g) + '">' + (all.length > TOP ? 'See all ' + all.length + ' with more figures' : 'See more figures') + ' <span>→</span></button>';
     return h + '</article>';
   }
 
@@ -167,23 +161,22 @@
     { k: 'dd2', h: 'Worst fall', tip: 'Biggest drop from a high in the last 2 years' },
     { k: 'dy', h: 'Yield' }, { k: 'pe', h: 'P/E', tip: 'Price ÷ yearly profit per share; sector median in grey' },
     { k: 'eg', h: 'Profit growth', tip: 'Change in profit over the last year' }, { k: 'pm', h: 'Margin', tip: 'Share of sales kept as profit' },
-    { k: 'sc', h: 'Signal', tip: 'B = business, P = price, T = track record' }
+    { k: 'sc', h: 'Signal', tip: 'Seven checks on business, price and track record; open a share to see them' }
   ];
   function full(g) {
     var a = sorted(members(g), st.sort, st.dir), col = GCOL[g] || '#0f2350';
     var isF = g === 'Index funds', cols = isF ? COLS.filter(function (c) { return c.k !== 'eg' && c.k !== 'pm'; }) : COLS;
     if (isF) cols.splice(cols.length - 1, 0, { k: 'fee', h: 'Yearly fee', tip: 'Ongoing charge, taken from the fund each year' });
-    var h = '<article class="ind open" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><div class="ind-t"><h2>' + esc(g) + '</h2><small>All ' + a.length + ' shares · tap a column to sort</small></div><button type="button" class="ind-close" data-collapse>Back to top 10</button></header>';
+    var h = '<article class="ind open" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><div class="ind-t"><h2>' + esc(g) + '</h2><small>All ' + a.length + ' shares · tap a column to sort</small></div>' + idxHead(a, g) + '<button type="button" class="ind-close" data-collapse>← Back</button></header>';
     h += '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + cols.map(function (c) {
       var on = st.sort === c.k;
       return '<th' + (c.k === 'name' ? ' class="c-co"' : '') + (c.tip ? ' title="' + esc(c.tip) + '"' : '') + '><button type="button" data-sort="' + c.k + '" class="' + (on ? 'on' : '') + '">' + c.h + (on ? (st.dir < 0 ? ' ↓' : ' ↑') : '') + '</button></th>';
     }).join('') + '</tr></thead><tbody>';
-    var ys = g === 'Index funds' ? null : (st.mkt === 'UK' ? 'ISF.L' : 'VUSA.L');
     function tr(r, yard) {
       var pe = peTone(r);
       return '<tr' + (yard ? ' class="yard"' : '') + '><td class="c-co"><button type="button" class="co" data-open="' + esc(r.s) + '"><b>' + (yard ? yardName(r.s) : esc(short(r.name))) + '</b><span>' + esc(r.s.replace(/\.L$/, '')) + ' · ' + r.market + '<em class="mp"> · ' + money(r.price, r.cur) + '</em></span></button></td>' +
         '<td class="n">' + money(r.price, r.cur) + '</td>' +
-        '<td class="n ' + sgn(r.r1) + '">' + ret(r.r1) + '</td><td class="n ' + sgn(r.r2) + '">' + ret(r.r2) + '</td>' +
+        '<td class="n ' + sgn(r.r1) + '">' + ret(r.r1) + '</td><td class="n ' + sgn(r.r2) + '">' + ret(r.r2) + vsIdx(r) + '</td>' +
         '<td class="n">' + (r.off_hi2 == null ? '–' : r.off_hi2 < 0.5 ? '<span class="up">at high</span>' : '−' + r.off_hi2.toFixed(0) + '%') + '</td>' +
         '<td class="n">' + (r.dd2 == null ? '–' : r.dd2 < 0.5 ? 'none' : '<span class="' + (r.dd2 > 35 ? 'dn' : '') + '">−' + r.dd2.toFixed(0) + '%</span>') + '</td>' +
         '<td class="n">' + (r.dy ? r.dy.toFixed(1) + '%' : '–') + '</td>' +
@@ -191,32 +184,30 @@
         (isF ? '<td class="n">' + (r.fee == null ? '–' : feeTxt(r.fee)) + '</td>' :
         '<td class="n ' + (r.eg == null ? '' : sgn(r.eg)) + '">' + (r.eg == null ? '–' : pct(r.eg * 100)) + '</td>' +
         '<td class="n ' + (r.pm != null && r.pm < 0 ? 'dn' : '') + '">' + (r.pm == null ? '–' : pct(r.pm * 100).replace('+', '')) + '</td>') +
-        '<td class="c">' + (yard ? '<span class="sig2 idx"><b>Yardstick</b></span>' : sig2(r)) + '</td></tr>';
+        '<td class="c">' + sig2(r) + '</td></tr>';
     }
-    if (ys && BY[ys]) h += tr(BY[ys], true);
     a.forEach(function (r) { h += tr(r); });
     return h + '</tbody></table></div></article>';
   }
 
   function renderYards() {
-    $('yards').innerHTML = ['VUSA.L', 'ISF.L', 'VWRL.L'].map(function (s) {
+    $('yards').innerHTML = '<span class="ys-l">Index funds, 2 years in £</span>' + ['VUSA.L', 'ISF.L', 'VWRL.L'].map(function (s) {
       var r = BY[s]; if (!r) return '';
-      return '<button type="button" class="yd" data-open="' + s + '"><span class="yd-t"><b>' + yardName(s) + '</b><small>' + esc(short(r.name)) + ' · ' + s.replace(/\.L$/, '') + '</small></span>' +
-        '<span class="yd-v ' + sgn(r.r2) + '">' + pct(r.r2) + '<small>2 years, in £</small></span>' + spk(r.spark2, 120, 34) +
-        '<span class="yd-m">£1,000 → ' + k1(r.r2) + ' · 1Y ' + pct(r.r1) + ' · ' + yld(r) + '</span></button>';
+      return '<button type="button" class="ys" data-open="' + s + '"><span class="ys-n">' + yardName(s) + ' <small>' + s.replace(/\.L$/, '') + '</small></span><b class="' + sgn(r.r2) + '">' + pct(r.r2) + '</b><small class="ys-m">£1,000 → ' + k1(r.r2) + (r.fee != null ? ' · ' + feeTxt(r.fee) + ' fee' : '') + '</small></button>';
     }).join('');
   }
 
   function renderFlt() {
     var n = IX.tickers.filter(function (r) { return (st.mkt === 'all' || r.market === st.mkt) && passF(r); }).length;
-    $('flt').innerHTML = '<span class="flt-l">Show only</span>' + Object.keys(FILTERS).map(function (k) {
+    $('flt').innerHTML = Object.keys(FILTERS).map(function (k) {
       var on = st.flt.indexOf(k) >= 0;
       return '<button type="button" data-f="' + k + '" aria-pressed="' + on + '" class="' + (on ? 'on' : '') + '">' + (on ? '✓ ' : '') + FILTERS[k][0] + '</button>';
-    }).join('') + (st.flt.length ? '<span class="flt-n">' + n + (n === 1 ? ' match' : ' matches') + '</span><button type="button" class="flt-x" data-fclear>Clear</button>' : '');
+    }).join('') + (st.flt.length ? '<span class="flt-n">' + n + (n === 1 ? ' match' : ' matches') + ' · <button type="button" class="flt-x" data-fclear>Clear</button></span>' : '');
   }
   function renderGrid() {
     var gs = (getWl().length ? ['★ Watchlist'] : []).concat(GROUPS);
     var html = gs.map(function (g) { return g === st.open ? full(g) : card(g); }).join('');
+    $('grid').removeAttribute('aria-busy');
     $('grid').innerHTML = html || '<div class="empty"><p>No shares match ' + (st.flt.length > 1 ? 'all these filters' : 'this filter') + '.</p><button type="button" class="btn" data-fclear>Clear filters</button></div>';
     renderFlt();
   }
@@ -308,13 +299,19 @@
 
   function openDetail(s) {
     if (!BY[s]) return;
-    st.dr = s; st.drRange = '1Y'; st.cmpOpen = false; $('drawer').classList.remove('wide'); renderTray();
+    clearTimeout(st.closeT); $('drawer').classList.remove('closing', 'wide');
+    st.dr = s; st.drRange = '1Y'; st.cmpOpen = false; renderTray();
     $('drawer').hidden = false; document.body.classList.add('noscroll');
     $('drBody').innerHTML = '<div class="ld">Loading…</div>';
     saveHash();
     load(s).then(function (d) { if (st.dr === s) renderDetail(d); }).catch(function () { $('drBody').innerHTML = '<div class="ld">Could not load ' + esc(s) + '.</div>'; });
   }
-  function closeDrawer() { st.dr = null; st.cmpOpen = false; $('drawer').classList.remove('wide'); renderTray(); $('drawer').hidden = true; document.body.classList.remove('noscroll'); saveHash(); }
+  function closeDrawer() {
+    st.dr = null; st.cmpOpen = false; renderTray(); saveHash();
+    var dw = $('drawer'); if (dw.hidden) return;
+    dw.classList.add('closing');
+    clearTimeout(st.closeT); st.closeT = setTimeout(function () { dw.hidden = true; dw.classList.remove('closing', 'wide'); document.body.classList.remove('noscroll'); }, 180);
+  }
 
   function renderDetail(d) {
     var r = BY[d.s], c = d.c, inWl = getWl().indexOf(d.s) >= 0, sc = r.score;
@@ -457,6 +454,7 @@
     return dates.map(function (d, i) { while (k + 1 < FX.d.length && FX.d[k + 1] <= d) k++; return FX.d[k] <= d ? vals[i] / FX.c[k] : null; });
   }
   function openCompare() {
+    clearTimeout(st.closeT); $('drawer').classList.remove('closing');
     st.cmpOpen = true; st.dr = null; renderTray();
     $('drawer').hidden = false; $('drawer').classList.add('wide'); document.body.classList.add('noscroll');
     $('drBody').innerHTML = '<div class="ld">Loading…</div>';
@@ -496,7 +494,7 @@
         '<td class="n">' + (r.dd2 == null ? '–' : r.dd2 < 0.5 ? 'none' : '−' + r.dd2.toFixed(0) + '%') + '</td>' +
         '<td class="n">' + (r.dy ? r.dy.toFixed(1) + '%' : '–') + '</td>' +
         '<td class="n">' + (r.type === 'ETF' ? (r.fee == null ? '–' : feeTxt(r.fee) + ' fee') : r.pe ? r.pe.toFixed(0) + (r.sector_pe ? ' <small>sector ' + r.sector_pe.toFixed(0) + '</small>' : '') : 'no profit') + '</td>' +
-        '<td class="c">' + (isY ? '<span class="sig2 idx"><b>Yardstick</b></span>' : sig2(r)) + '</td>' +
+        '<td class="c">' + (isY ? idxTag() : sig2(r)) + '</td>' +
         '<td class="c">' + (isY ? '' : '<button type="button" class="cmp-rm" data-cmprm="' + esc(l.s) + '" aria-label="Remove ' + esc(l.name) + '">×</button>') + '</td></tr>';
     }).join('') + '</tbody></table></div>';
     h += '<p class="dr-note">' + (yard ? 'The dashed line is the index fund many people hold instead. ' : '') + 'Past returns do not predict future ones. Educational information, not a recommendation.</p>';
@@ -565,11 +563,14 @@
       var op = e.target.closest('[data-open]'); if (op) { openDetail(op.dataset.open); return; }
     });
     function renderDetailKeep() { var keep = st.drRange; renderDetail(CACHE[st.dr]); st.drRange = keep; }
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (st.dr || st.cmpOpen)) closeDrawer(); });
+    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (st.dr || st.cmpOpen) closeDrawer(); $('infoPop').hidden = true; });
     $('tray').addEventListener('click', function (e) {
       var u = e.target.closest('[data-untray]'); if (u) { toggleCmp(u.dataset.untray); if (st.dr && CACHE[st.dr]) renderDetailKeep(); return; }
       if (e.target.closest('[data-cmpopen]')) openCompare();
     });
+    $('infoBtn').addEventListener('click', function (e) { e.stopPropagation(); var p = $('infoPop'); p.hidden = !p.hidden; this.setAttribute('aria-expanded', !p.hidden); });
+    document.addEventListener('click', function (e) { var p = $('infoPop'); if (!p.hidden && !e.target.closest('#infoPop')) { p.hidden = true; $('infoBtn').setAttribute('aria-expanded', 'false'); } });
+    $('infoPop').addEventListener('click', function (e) { if (e.target.closest('[data-rules]')) { e.preventDefault(); this.hidden = true; var f = document.querySelector('details.fine'); f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
     $('flt').addEventListener('click', function (e) {
       var f = e.target.closest('[data-f]'), c = e.target.closest('[data-fclear]');
       if (c) st.flt = [];
