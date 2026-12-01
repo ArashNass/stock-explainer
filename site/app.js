@@ -92,7 +92,7 @@
   }
 
   /* ---------- industry cards ---------- */
-  var GCOL = { 'Tech': '#4f46e5', 'Finance': '#0891b2', 'Healthcare': '#db2777', 'Consumer': '#ea580c', 'Energy & mining': '#65a30d', 'Industrials': '#7c3aed', 'Media & telecom': '#2563eb', 'Utilities & property': '#0d9488', 'Index funds': '#0f2350', '★ Watchlist': '#ca8a04' };
+  var GCOL = { 'Tech': '#6366f1', 'Finance': '#0ea5e9', 'Healthcare': '#ec4899', 'Consumer': '#f97316', 'Energy & mining': '#84cc16', 'Industrials': '#8b5cf6', 'Media & telecom': '#3b82f6', 'Utilities & property': '#14b8a6', 'Index funds': '#334e8c', '★ Watchlist': '#eab308' };
   var CCOLS = [['size', 'Share', 'Sort by company size'], ['r1', '1Y £', 'Sort by 1-year return in £'], ['r2', '2Y £', 'Sort by 2-year return in £'], ['sc', 'Signal', 'Sort by signal score']];
   st.csort = {}; st.cdir = {};
 
@@ -181,10 +181,15 @@
     return h + '</tbody></table></div></article>';
   }
 
+  var FLAG = {
+    'VUSA.L': '<svg viewBox="0 0 28 28"><rect width="28" height="28" fill="#b22234"/><path d="M0 3.2h28M0 9.6h28M0 16h28M0 22.4h28" stroke="#fff" stroke-width="2.1"/><rect width="14" height="14" fill="#3c3b6e"/><g fill="#fff"><circle cx="4" cy="4" r=".9"/><circle cx="10" cy="4" r=".9"/><circle cx="7" cy="7" r=".9"/><circle cx="4" cy="10" r=".9"/><circle cx="10" cy="10" r=".9"/></g></svg>',
+    'ISF.L': '<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#012169"/><path d="M0 0L60 60M60 0L0 60" stroke="#fff" stroke-width="12"/><path d="M0 0L60 60M60 0L0 60" stroke="#c8102e" stroke-width="4"/><path d="M30 0v60M0 30h60" stroke="#fff" stroke-width="18"/><path d="M30 0v60M0 30h60" stroke="#c8102e" stroke-width="10"/></svg>',
+    'VWRL.L': '<svg viewBox="0 0 28 28"><rect width="28" height="28" fill="#0d9488"/><g fill="none" stroke="#fff" stroke-width="1.5"><circle cx="14" cy="14" r="8.5"/><ellipse cx="14" cy="14" rx="3.6" ry="8.5"/><path d="M5.5 14h17M7 9.8h14M7 18.2h14"/></g></svg>'
+  };
   function renderYards() {
     $('yards').innerHTML = '<span class="ys-l">Index funds, 2 years in £</span>' + ['VUSA.L', 'ISF.L', 'VWRL.L'].map(function (s) {
       var r = BY[s]; if (!r) return '';
-      return '<button type="button" class="ys" data-open="' + s + '"><span class="ys-n">' + yardName(s) + ' <small>' + s.replace(/\.L$/, '') + '</small></span><b class="' + sgn(r.r2) + '">' + pct(r.r2) + '</b><small class="ys-m">£1,000 → ' + k1(r.r2) + (r.fee != null ? ' · ' + feeTxt(r.fee) + ' fee' : '') + '</small></button>';
+      return '<button type="button" class="ys ys-' + s.slice(0, 4).toLowerCase() + '" data-open="' + s + '"><span class="ys-top"><span class="ys-f" aria-hidden="true">' + FLAG[s] + '</span><span class="ys-n">' + yardName(s).replace(' fund', '<span class="ys-fw"> fund</span>') + ' <small>' + s.replace(/\.L$/, '') + '</small></span></span><b class="' + sgn(r.r2) + '">' + pct(r.r2) + '</b><small class="ys-m">£1,000 → ' + k1(r.r2) + (r.fee != null ? ' · ' + feeTxt(r.fee) + ' fee' : '') + '</small></button>';
     }).join('');
   }
 
@@ -574,10 +579,13 @@
     if (a.length < 8) { el.hidden = true; return; }
     a = a.slice().sort(function (x, y) { return y.w1 - x.w1; });
     var item = function (r) { return '<button type="button" class="wk-i" data-open="' + esc(r.s) + '"><span class="wk-n"><b>' + esc(short(r.name)) + '</b><small>' + esc(r.s.replace(/\.L$/, '')) + ' · ' + esc(r.group) + '</small></span><span class="wk-v ' + sgn(r.w1) + '">' + pct(r.w1, 1) + '</span></button>'; };
+    var top = a[0], bot = a[a.length - 1], peek = function (r, up) { return '<span class="wk-p"><i class="' + (up ? 'up' : 'dn') + '">' + (up ? '▲' : '▼') + '</i>' + esc(short(r.name)) + ' <b class="' + sgn(r.w1) + '">' + pct(r.w1, 1) + '</b></span>'; };
     el.hidden = false;
-    el.innerHTML = '<div class="wk-h"><h2>This week</h2><small>Biggest price moves over the last 5 trading days, among ' + a.length + ' shares. Sharp moves usually follow news or results and say little about what comes next.</small></div>' +
-      '<div class="wk-c"><div class="wk-col"><h3>Risers</h3>' + a.slice(0, 4).filter(function (r) { return r.w1 > 0; }).map(item).join('') + '</div>' +
-      '<div class="wk-col"><h3>Fallers</h3>' + a.slice(-4).reverse().filter(function (r) { return r.w1 < 0; }).map(item).join('') + '</div></div>';
+    el.classList.toggle('open', !!st.wkOpen);
+    el.innerHTML = '<button type="button" class="wk-h" data-wk aria-expanded="' + !!st.wkOpen + '"><span class="wk-t"><h2>This week</h2><small>Biggest price moves, last 5 trading days</small></span>' +
+      '<span class="wk-peek">' + peek(top, true) + peek(bot, false) + '</span><span class="wk-chev" aria-hidden="true"></span></button>' +
+      '<div class="wk-body"><p class="wk-note">Among ' + a.length + ' shares. Sharp moves usually follow news or results and say little about what comes next.</p><div class="wk-c"><div class="wk-col"><h3>Risers</h3>' + a.slice(0, 4).filter(function (r) { return r.w1 > 0; }).map(item).join('') + '</div>' +
+      '<div class="wk-col"><h3>Fallers</h3>' + a.slice(-4).reverse().filter(function (r) { return r.w1 < 0; }).map(item).join('') + '</div></div></div>';
   }
 
   /* ---------- search ---------- */
@@ -627,7 +635,7 @@
     $('cash').addEventListener('click', function (e) { var b = e.target.closest('[data-c]'); if (!b) return; st.cash = b.dataset.c === '1'; Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); renderGrid(); });
     $('mkt').addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b) return; st.mkt = b.dataset.m; Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); renderWeek(); renderGrid(); });
     $('yards').addEventListener('click', function (e) { var o = e.target.closest('[data-open]'); if (o) openDetail(o.dataset.open); });
-    $('week').addEventListener('click', function (e) { var o = e.target.closest('[data-open]'); if (o) openDetail(o.dataset.open); });
+    $('week').addEventListener('click', function (e) { if (e.target.closest('[data-wk]')) { st.wkOpen = !st.wkOpen; renderWeek(); return; } var o = e.target.closest('[data-open]'); if (o) openDetail(o.dataset.open); });
     $('alerts').addEventListener('click', function (e) {
       var o = e.target.closest('[data-open]'); if (o) { openDetail(o.dataset.open); return; }
       var x = e.target.closest('[data-alrm]'); if (x) { setAl(x.dataset.alrm, null, null); flash('Alert removed'); if (st.dr === x.dataset.alrm && CACHE[st.dr]) renderDetail(CACHE[st.dr]); }
