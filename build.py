@@ -299,6 +299,7 @@ def stats(r, sectors, fx):
            "cur": r["cur"], "sector": r.get("sector"),
            "group": "Index funds" if r["type"] == "ETF" else GROUPS.get(r.get("sector"), "Other"),
            "price": round(last, 4), "d1": round((last / c[-2] - 1) * 100, 2),
+           "w1": round((last / c[-6] - 1) * 100, 1) if len(c) > 5 else None,
            "pe": r.get("pe"), "dy": r.get("dy"), "size": r.get("mcap") or r.get("aum")}
     if len(wc) > 52:
         for key, yrs in (("r1", 1), ("r2", 2), ("r5", 5)):

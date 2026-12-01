@@ -13,8 +13,11 @@ narrow every card at once. Tap **+ Compare** on up to 3 shares to see them on on
 from £1,000, against the index fund, with a summary table. Dividend payers show their record:
 years paid, years raised or held, the last drop and the last 10 years as bars.
 Each share opens with an "In short" summary in plain English, built from the same figures.
-Market, view, filters and compare picks are remembered in the browser, and a comparison has
-its own link (for example `#compare=AAPL,KO,VUSA.L`).
+A "This week" strip shows the biggest risers and fallers over the last 5 trading days.
+The only thing saved is the watchlist, in the browser (localStorage), along with any price alert
+set on a watched share: a level below or above, checked against each new close and shown at the
+top of the page. There is no server, so nothing is emailed or sent anywhere.
+A comparison has its own link (for example `#compare=AAPL,KO,VUSA.L`).
 Fund fees come from Yahoo where it has them, otherwise from a short list in `build.py` (checked 30 Nov 2026).
 
 Live at **https://arashnassirpour.com/stock-explainer/**

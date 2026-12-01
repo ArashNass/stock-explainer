@@ -279,6 +279,47 @@ i.an-now{background:var(--navy)}i.an-avg{background:#f59e0b}
 body.noscroll .ff-back{display:none}
 
 /* responsive */
+/* this week */
+.week{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh);padding:14px 18px 10px}
+.wk-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.wk-h h2{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink4)}
+.wk-h small{font-size:12px;color:var(--ink4)}
+.wk-c{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;margin-top:8px}
+.wk-col h3{font-size:12px;font-weight:600;color:var(--ink3);padding:4px 0 2px}
+.wk-i{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;border-top:1px solid var(--row);background:none;padding:8px 6px;margin:0 -6px;width:calc(100% + 12px);border-radius:8px;text-align:left;cursor:pointer;transition:background .12s}
+.wk-i:hover{background:var(--hover)}
+.wk-n{display:flex;flex-direction:column;min-width:0}
+.wk-n b{font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk-n small{font-size:11.5px;color:var(--ink4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk-v{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* price alerts */
+.alerts{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.al-hit{display:flex;align-items:center;gap:10px;background:var(--cau-bg);border:1px solid #f6cfa6;border-radius:var(--r-md);padding:8px 10px 8px 14px}
+.al-hit p{flex:1;font-size:13.5px;color:var(--ink2);min-width:0}
+.al-hit .btn{height:30px;padding:0 12px;background:var(--surface)}
+.al-ic{font-size:15px}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--ink3)}
+.btn.ghost:hover{color:var(--ink);border-color:var(--line2)}
+.al-t{font-style:normal;color:var(--ink3)}
+.al-t.hit{color:var(--cau);font-weight:600}
+.al-box .al-note{font-size:12px;color:var(--ink4);margin-top:10px}
+.al-box .al-note:first-of-type:last-child{margin-top:6px}
+.al-on{font-size:13.5px;color:var(--ink2);margin-top:8px}
+.al-on.hit{color:var(--cau);font-weight:600}
+.al-f{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.al-f label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--ink3)}
+.al-in{display:flex;align-items:center;height:38px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--surface);padding:0 10px;transition:border-color .12s,box-shadow .12s}
+.al-in:focus-within{border-color:var(--navy);box-shadow:0 0 0 3px rgba(15,35,80,.12)}
+.al-in i{font-style:normal;color:var(--ink4);margin-right:4px;font-size:14px}
+.al-in input{border:0;outline:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--ink);width:100%;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.al-in input::-webkit-outer-spin-button,.al-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.al-q{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{height:28px;border:1px solid var(--line2);background:var(--surface);border-radius:999px;padding:0 11px;font-size:12px;font-weight:600;color:var(--ink3);cursor:pointer;transition:border-color .12s,color .12s}
+.chip:hover{border-color:var(--ink4);color:var(--ink)}
+.al-a{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.al-err{font-size:12.5px;color:var(--cau);font-weight:600}
+
 @media(max-width:1080px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){
   .wrap{padding:20px 14px 96px}
@@ -293,6 +334,13 @@ body.noscroll .ff-back{display:none}
   .ys{padding:4px 12px 12px}
   .ys-n{font-size:12px}.ys-n small,.ys-m{display:none}
   .ys b{font-size:19px}
+  .week{padding:12px 12px 6px}
+  .wk-h small{font-size:11.5px}
+  .wk-c{grid-template-columns:1fr;gap:4px}
+  .wk-i:nth-of-type(4){display:none}
+  .wk-i{padding:6px}
+  .al-hit{flex-wrap:wrap;padding:10px 12px}
+  .al-hit p{flex:1 1 100%}
   .toolbar{margin:12px -14px 0;padding:8px 14px}
   .tb-in{flex-wrap:wrap;gap:8px}
   .tb-sep{display:none}
