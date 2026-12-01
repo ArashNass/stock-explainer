@@ -136,7 +136,7 @@
     var all = members(g);
     if (!all.length) return '';
     var k = st.csort[g] || 'size', d = st.cdir[g] || -1, a = sorted(all, k, d), col = GCOL[g] || '#0f2350';
-    var h = '<article class="ind" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><div class="ind-t"><h2>' + esc(g) + '</h2><small>' + all.length + (all.length === 1 ? ' share' : ' shares') + '</small></div>' + '</header>';
+    var h = '<article class="ind" data-g="' + esc(g) + '" style="--gc:' + col + '"><header class="ind-h"><div class="ind-t"><h2>' + esc(g) + '</h2></div><span class="ind-n">' + all.length + (all.length === 1 ? ' share' : ' shares') + '</span></header>';
     h += '<div class="ind-cols" role="group" aria-label="Sort ' + esc(g) + '">' + CCOLS.map(function (x) {
       var on = k === x[0];
       return '<button type="button" data-csort="' + x[0] + '" data-g="' + esc(g) + '" title="' + x[2] + '" class="' + (on ? 'on' : '') + '">' + (x[0] === 'size' ? 'Share' + (on ? '<em> · by size</em>' : '') : x[1]) + (on ? (d < 0 ? ' ↓' : ' ↑') : '') + '</button>';
@@ -187,7 +187,7 @@
     'VWRL.L': '<svg viewBox="0 0 28 28"><rect width="28" height="28" fill="#0d9488"/><g fill="none" stroke="#fff" stroke-width="1.5"><circle cx="14" cy="14" r="8.5"/><ellipse cx="14" cy="14" rx="3.6" ry="8.5"/><path d="M5.5 14h17M7 9.8h14M7 18.2h14"/></g></svg>'
   };
   function renderYards() {
-    $('yards').innerHTML = '<span class="ys-l">Index funds · 2 years in £</span>' + ['VUSA.L', 'ISF.L', 'VWRL.L'].map(function (s) {
+    $('yards').innerHTML = '<div class="ys-l"><span>Index funds · 2 years in £</span><span class="ys-u" title="Prices are refreshed once each weekday evening, after the US market closes. They do not change during the day.">Prices as of ' + updatedTxt() + '</span></div>' + ['VUSA.L', 'ISF.L', 'VWRL.L'].map(function (s) {
       var r = BY[s]; if (!r) return '';
       return '<button type="button" class="ys ys-' + s.slice(0, 4).toLowerCase() + '" data-open="' + s + '"><span class="ys-f" aria-hidden="true">' + FLAG[s] + '</span><span class="ys-txt"><span class="ys-n">' + yardName(s).replace(' fund', '<span class="ys-fw"> fund</span>') + ' <small>' + s.replace(/\.L$/, '') + '</small></span><small class="ys-m">£1,000 → ' + k1(r.r2) + (r.fee != null ? ' · ' + feeTxt(r.fee) + ' fee' : '') + '</small></span><b class="' + sgn(r.r2) + '">' + pct(r.r2) + '</b></button>';
     }).join('');
@@ -594,20 +594,23 @@
     return { wd: p.weekday, m: +p.hour * 60 + +p.minute };
   }
   function dur(m) { return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm'; }
+  function ukAt(mins) { return new Date(Date.now() + mins * 6e4).toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' }); }
   function mktState(tz, o, c) {
     var t = tzNow(tz), wk = t.wd !== 'Sat' && t.wd !== 'Sun';
-    if (wk && t.m >= o && t.m < c) return [true, 'open · closes in ' + dur(c - t.m)];
-    if (wk && t.m < o) return [false, 'opens in ' + dur(o - t.m)];
-    return [false, 'closed'];
+    if (wk && t.m >= o && t.m < c) return [true, 'Open', 'closes ' + ukAt(c - t.m), dur(c - t.m) + ' left'];
+    if (wk && t.m < o) return [false, 'Closed', 'opens ' + ukAt(o - t.m), 'in ' + dur(o - t.m)];
+    return [false, 'Closed', '', ''];
   }
+  function updatedTxt() { return new Date(IX.updated.replace('Z', ':00Z')).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' UK time'; }
   function tickClock() {
     var now = new Date(), el = $('live'); if (!el) return;
     var time = now.toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', second: '2-digit' });
     var date = now.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' });
-    var L = mktState('Europe/London', 480, 990), N = mktState('America/New_York', 570, 960);
-    var m = function (k, short, x) { return '<span class="lv-m' + (x[0] ? ' on' : '') + '" title="' + k + ' ' + x[1] + ' (normal hours; bank holidays not counted)"><i></i><span class="lv-k">' + k + '</span><span class="lv-ks">' + short + '</span><span class="lv-s"> ' + x[1] + '</span></span>'; };
-    el.innerHTML = '<span class="lv-c"><b>' + time + '</b><span class="lv-dt"> ' + date + ' · UK</span></span>' + m('London', 'LDN', L) + m('New York', 'NY', N) +
-      (IX ? '<span class="lv-u">Prices updated ' + new Date(IX.updated.replace('Z', ':00Z')).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span>' : '');
+    var seg = function (k, short, x) {
+      return '<span class="lv-m' + (x[0] ? ' on' : '') + '" title="' + k + ': ' + x[1].toLowerCase() + (x[2] ? ', ' + x[2] + ' UK time (' + x[3] + ')' : '') + '. Normal hours; bank holidays not counted."><i></i><span class="lv-k">' + k + '</span><span class="lv-ks">' + short + '</span><span class="lv-st">' + x[1] + '</span>' + (x[2] ? '<span class="lv-s">' + x[2] + '</span>' : '') + '</span>';
+    };
+    el.innerHTML = '<span class="lv-c"><b>' + time + '</b><span class="lv-dt">' + date + '</span><span class="lv-z">UK</span></span>' +
+      seg('London', 'LDN', mktState('Europe/London', 480, 990)) + seg('New York', 'NY', mktState('America/New_York', 570, 960));
   }
 
   /* ---------- search ---------- */
